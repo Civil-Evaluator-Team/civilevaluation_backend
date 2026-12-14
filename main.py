@@ -1,6 +1,11 @@
 
-from server.http_server import start_server
+from fastapi import FastAPI
+from routes.health import router as health_router
 
+app = FastAPI(
+    title="Civil Evaluator Backend",
+    description="Backend API for Nepal's Civil Property Evaluation System",
+    version="1.0.0"
+)
 
-if __name__ == "__main__":
-    start_server()
+app.include_router(health_router)
