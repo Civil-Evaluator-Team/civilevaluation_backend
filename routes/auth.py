@@ -1,60 +1,82 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 
 from database.database import get_db
 from models.user import User
-from schemas.auth import RegisterRequest, RegisterResponse
-from services.auth_service import hash_password
-
+from schemas.auth import UserProfileResponse, UserProfileUpdate
+from services.firebase_service import verify_firebase_id_token
 
 router = APIRouter()
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
-@router.post(
-    "/register",
-    response_model=RegisterResponse,
-    status_code=status.HTTP_201_CREATED
-)
-def register_user(
-    user_data: RegisterRequest,
-    db: Session = Depends(get_db)
-):
-    email = str(user_data.email).lower()
-
-    existing_user = db.query(User).filter(
-        User.email == email
-    ).first()
-
-    if existing_user:
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A Firebase ID token is required",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    hashed_password = hash_password(user_data.password)
+    claims = verify_firebase_id_token(credentials.credentials)
+    firebase_uid = claims.get("uid")
+    email = (claims.get("email") or "").strip().lower()
+    if not firebase_uid or not email:
+        raise HTTPException(status_code=401, detail="Firebase account must have an email address")
+    if not claims.get("email_verified", False):
+        raise HTTPException(status_code=403, detail="Please verify your email address before using Civil Evaluator")
 
-    new_user = User(
-        full_name=user_data.full_name,
-        email=email,
-        hashed_password=hashed_password
-    )
-
-    try:
-        db.add(new_user)
+    user = db.query(User).filter(User.firebase_uid == firebase_uid).first()
+    if user is None:
+        # Firebase has already verified this email above, so an existing local
+        # profile with the same verified email can be linked without losing its ID.
+        email_owner = db.query(User).filter(User.email == email).first()
+        if email_owner is not None:
+            if email_owner.firebase_uid and email_owner.firebase_uid != firebase_uid:
+                raise HTTPException(status_code=409, detail="This email is linked to a different Firebase account")
+            user = email_owner
+            user.firebase_uid = firebase_uid
+        else:
+            user = User(
+                firebase_uid=firebase_uid,
+                full_name=(claims.get("name") or email.split("@", 1)[0])[:150],
+                email=email,
+                phone=claims.get("phone_number"),
+                photo_url=claims.get("picture"),
+                is_active=True,
+            )
+            db.add(user)
         db.commit()
-        db.refresh(new_user)
+        db.refresh(user)
 
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered"
-        )
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="This account is disabled")
 
-    return {
-        "message": "Registration successful",
-        "id": new_user.id,
-        "full_name": new_user.full_name,
-        "email": new_user.email
-    }
+    # Keep application profile fields editable in Civil Evaluator. Firebase is
+    # authoritative for identity and verified email, not for every profile edit.
+    user.email = email
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.get("/me", response_model=UserProfileResponse)
+def read_current_user(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+@router.patch("/me", response_model=UserProfileResponse)
+def update_current_user_profile(
+    payload: UserProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(current_user, field, value)
+    db.commit()
+    db.refresh(current_user)
+    return current_user

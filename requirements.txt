@@ -3,9 +3,11 @@ uvicorn[standard]
 sqlalchemy
 alembic
 pydantic-settings
+pydantic[email]
 python-dotenv
-passlib[bcrypt]
-python-jose[cryptography]
 pytest
 httpx
 psycopg[binary]
+firebase-admin
+python-multipart
+reportlab
