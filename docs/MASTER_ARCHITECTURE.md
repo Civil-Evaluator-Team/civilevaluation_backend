@@ -261,14 +261,36 @@ Use feature-first separation, typed API models, repository/service boundaries, c
 Phase 0 — Foundation: repository review, architecture documentation, environment/configuration standards, test baseline, Alembic baseline, API versioning, logging.
 Phase 1 — Identity and tenancy: Firebase Admin verification, user sync, organizations, invitations, memberships, roles and permissions.
 Phase 2 — Projects and dashboard.
+  - Project CRUD, status lifecycle, search/filter, archive/restore policy, client details, project assignments and milestones.
+  - Organization dashboard: live counts, active/completed work, pending actions, recent activity and role-aware quick actions.
+  - Tenant isolation, project membership authorization, API and frontend integration tests.
 Phase 3 — Property, location, building and floor data.
+  - Owner/ownership register with multiple owners, share percentages, verification status and title-document references.
+  - Land parcel register: Nepal province/district/municipality/ward/tole, kitta number, map sheet, area and area unit, boundaries, GPS and land use.
+  - Building type/use, construction year/age, structure, foundation, roof, wall and floor materials; floor count, floor-wise areas and components.
+  - Edit, search, archive, validation, document links and tenant/resource-level permission tests.
 Phase 4 — Measurement and calculation engine.
+  - Versioned formulas for length, area, perimeter, volume, floor/plinth area, quantity take-off and unit conversions.
+  - Decimal precision, dimensional/unit validation, calculation breakdown, reproducible saved inputs/results and engineering test cases.
 Phase 5 — Inspection, observations, photography and documents.
+  - Inspection templates/checklists, condition grades, defects, recommendations, inspector/date and review workflow.
+  - Secure multi-photo evidence, captions, timestamps, document metadata, previews, versions and optional OCR/scan extraction.
 Phase 6 — Valuation, costs, profit and sale.
+  - Configurable and versioned land/building rates, depreciation, condition adjustments, comparable evidence and valuation approvals.
+  - Cost ledger, sale lifecycle, transaction costs, profit/loss and consistent currency/decimal handling.
 Phase 7 — Report templates, PDF generation, review and issue workflow.
+  - Organization templates, configurable sections, data snapshots, generated PDF versions, preview and download.
+  - Draft -> review -> approved -> issued workflow, reviewer comments, revisions, issue permissions and immutable issued versions.
 Phase 8 — Administration, audit, backups and notifications.
+  - Organization settings, member invitations, project assignments, role/permission administration and settings.
+  - Append-only audit events for sensitive actions, notification delivery/retry, backup scheduling, retention and tested restore procedures.
 Phase 9 — Flutter Web integration, accessibility, responsive UX and end-to-end tests.
+  - Confirm and integrate the dedicated Flutter Web client against the stable versioned REST API; do not confuse it with the current React/Vite web client.
+  - Keyboard navigation, semantic labels, contrast, responsive layouts, loading/empty/error states and cross-browser coverage.
+  - End-to-end journeys for authentication, tenant isolation, project-to-report workflows and file access.
 Phase 10 — Production hardening and deployment.
+  - Environment separation, secret management, HTTPS/CORS, rate limits, upload controls, dependency/security scans and least-privilege access.
+  - Database migrations/backups/restore drills, observability, health checks, error reporting, performance/load testing and deployment/rollback runbooks.
 
 ## 13. Foundation implementation rules
 

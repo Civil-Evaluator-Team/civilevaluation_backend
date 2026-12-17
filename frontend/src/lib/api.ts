@@ -155,6 +155,9 @@ export const createProject = (user: User, organizationId: number, data: {
   method: 'POST', body: JSON.stringify(data),
 })
 
+export const archiveProject = (user: User, projectId: number) =>
+  request<void>(user, `/projects/${projectId}`, { method: 'DELETE' })
+
 export const getProperties = (user: User, organizationId: number) =>
   request<Property[]>(user, `/organizations/${organizationId}/properties`)
 export const createProperty = (user: User, organizationId: number, data: {
