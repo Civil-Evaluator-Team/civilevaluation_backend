@@ -32,6 +32,7 @@ class Property(Base):
 
 class PropertyLocation(Base):
     __tablename__ = "property_locations"
+    __table_args__ = (UniqueConstraint("property_id", name="property_locations_property_id_key"),)
 
     id = Column(Integer, primary_key=True, index=True)
     property_id = Column(Integer, ForeignKey("properties.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)

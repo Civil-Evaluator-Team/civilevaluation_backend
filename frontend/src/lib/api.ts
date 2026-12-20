@@ -13,6 +13,60 @@ export type Organization = {
   role: string
 }
 
+export type SavedCalculation = {
+  id: number; organization_id: number; project_id: number | null; property_id: number | null;
+  title: string; category: string; calculation_type: string; dimensions: Record<string, string>;
+  dimension_unit: string; result: string; result_unit: string; formula_version: string;
+  notes: string | null; created_by: number; created_at: string
+}
+export type CalculationPreview = {
+  calculation_type: string; dimensions: Record<string, string>; dimension_unit: string;
+  result: string; result_unit: string; formula: string; assumptions: string[]; formula_version: string
+}
+export const previewCalculation = (user: User, data: {
+  calculation_type: string; dimensions: Record<string, string>; dimension_unit: string
+}) => request<CalculationPreview>(user, '/measurements/calculate', { method: 'POST', body: JSON.stringify(data) })
+export const getSavedCalculations = (user: User, organizationId: number) =>
+  request<SavedCalculation[]>(user, `/organizations/${organizationId}/calculations`)
+export const saveCalculation = (user: User, organizationId: number, data: {
+  title: string; category: string; calculation_type: string; dimensions: Record<string, string>;
+  dimension_unit: string; notes?: string; project_id?: number; property_id?: number
+}) => request<SavedCalculation>(user, `/organizations/${organizationId}/calculations`, {
+  method: 'POST', body: JSON.stringify(data),
+})
+export const deleteSavedCalculation = (user: User, organizationId: number, calculationId: number) =>
+  request<void>(user, `/organizations/${organizationId}/calculations/${calculationId}`, { method: 'DELETE' })
+
+export type RateResource = {
+  resource_type: 'material' | 'labour' | 'equipment' | 'transport' | 'other'
+  description: string; unit: string; consumption: string; rate: string; wastage_percent?: string
+  effective_consumption?: string; amount?: string
+}
+export type RateAnalysis = {
+  id: number; organization_id: number; project_id: number | null; title: string; item_description: string;
+  unit: string; currency: string; resources: RateResource[]; overhead_percent: string; overhead_amount: string;
+  profit_percent: string; profit_amount: string; tax_percent: string; tax_amount: string;
+  direct_cost: string; total_rate: string; formula_version: string; notes: string | null;
+  created_by: number; created_at: string
+}
+export type RateAnalysisInput = {
+  title: string; item_description: string; unit: string; currency: string; resources: RateResource[];
+  overhead_percent: string; profit_percent: string; tax_percent: string; project_id?: number; notes?: string
+}
+export type RateAnalysisPreview = {
+  resources: RateResource[]; direct_cost: string; overhead_percent: string; overhead_amount: string;
+  profit_percent: string; profit_amount: string; tax_percent: string; tax_amount: string;
+  total_rate: string; formula_version: string
+}
+export const previewRateAnalysis = (user: User, data: RateAnalysisInput) =>
+  request<RateAnalysisPreview>(user, '/rate-analyses/preview', { method: 'POST', body: JSON.stringify(data) })
+export const getRateAnalyses = (user: User, organizationId: number) =>
+  request<RateAnalysis[]>(user, `/organizations/${organizationId}/rate-analyses`)
+export const createRateAnalysis = (user: User, organizationId: number, data: RateAnalysisInput) =>
+  request<RateAnalysis>(user, `/organizations/${organizationId}/rate-analyses`, { method: 'POST', body: JSON.stringify(data) })
+export const deleteRateAnalysis = (user: User, organizationId: number, rateAnalysisId: number) =>
+  request<void>(user, `/organizations/${organizationId}/rate-analyses/${rateAnalysisId}`, { method: 'DELETE' })
+
 export type UserProfile = { id: number; full_name: string; email: string; phone: string | null; photo_url: string | null }
 export const updateUserProfile = (user: User, data: { full_name?: string; phone?: string }) =>
   request<UserProfile>(user, '/auth/me', { method: 'PATCH', body: JSON.stringify(data) })
@@ -70,7 +124,7 @@ export type Observation = {
 export type Measurement = {
   id: number; organization_id: number; project_id: number; property_id: number; building_id: number | null;
   title: string; calculation_type: string; dimensions: Record<string, string>; result: string; unit: string;
-  formula_version: string; notes: string | null
+  formula_version: string; dimension_unit: string; formula: string; assumptions: string[]; notes: string | null
 }
 
 export type PropertyLocation = {
@@ -108,16 +162,35 @@ export type Project = {
   created_by: number
 }
 
-async function request<T>(user: User, path: string, options: RequestInit = {}): Promise<T> {
-  const token = await user.getIdToken()
-  const response = await fetch(`${API_BASE}${path}`, {
+async function authorizedFetch(user: User, path: string, options: RequestInit = {}): Promise<Response> {
+  let token = await user.getIdToken()
+  const send = () => fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
+      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...options.headers,
+      Authorization: `Bearer ${token}`,
     },
   })
+
+  let response = await send()
+  // Firebase ID tokens are short-lived. The SDK normally refreshes them
+  // automatically, but a backend 401 can race with refresh/revocation state.
+  // Force one refresh and retry once for any 401; never loop indefinitely.
+  if (response.status === 401) {
+    try {
+      token = await user.getIdToken(true)
+      response = await send()
+    } catch {
+      // Preserve the original backend response so the caller can show a
+      // useful authentication error instead of masking it with refresh noise.
+    }
+  }
+  return response
+}
+
+async function request<T>(user: User, path: string, options: RequestInit = {}): Promise<T> {
+  const response = await authorizedFetch(user, path, options)
   const body = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(body.detail || `Request failed (${response.status})`)
   return body as T
@@ -198,13 +271,12 @@ export const getDocuments = (user: User, organizationId: number) =>
   request<DocumentRecord[]>(user, `/organizations/${organizationId}/documents`)
 
 export async function uploadDocument(user: User, organizationId: number, file: File, documentType: string, propertyId?: number): Promise<DocumentRecord> {
-  const token = await user.getIdToken()
   const form = new FormData()
   form.append('file', file)
   form.append('document_type', documentType)
   if (propertyId) form.append('property_id', String(propertyId))
-  const response = await fetch(`${API_BASE}/organizations/${organizationId}/documents`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form,
+  const response = await authorizedFetch(user, `/organizations/${organizationId}/documents`, {
+    method: 'POST', body: form,
   })
   const body = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(body.detail || `Upload failed (${response.status})`)

@@ -203,18 +203,20 @@ app/
 
 The current repository already has top-level main.py, routes/, models/, schemas/, services/, database/, config/, and tests/. Do not perform a big-bang restructure. First stabilize the current layout, then migrate incrementally with tests and imports preserved.
 
-## 9. Current React Web organization
+## 9. Current web frontend organization
 
-frontend/
+stitch_civil_evaluator_ui_ux_system/frontend/
+  index.html
   src/
-    lib/ (Firebase client and API client)
-    App.tsx
-    main.tsx
-    styles.css
-  .env.example
+    main.js       (current application entry and page routing)
+    style.css     (current shared design system and page styles)
+  public/
+    civil-evaluator-mark.svg
+    stitch/       (33 preserved original screen references)
+  .env            (local-only Firebase Web config; never commit)
   package.json
 
-The current web client uses Firebase email/password registration, login, email verification, password reset, organization onboarding, and an organization dashboard shell. The frontend must never contain Firebase Admin service-account credentials.
+The current redesigned web client lives in `stitch_civil_evaluator_ui_ux_system/frontend/` and is currently implemented with Vite and vanilla JavaScript ES modules (not React). It uses Firebase email/password registration, login, email verification, password reset, organization onboarding, and an organization dashboard shell. Dashboard, project register/create, and property register/create have native API-backed implementations; other screen routes are still preserved Stitch HTML references pending incremental replacement. Do not assume that a Stitch iframe is a completed workflow. Keep Firebase Admin service-account credentials out of the frontend.
 
 ## 10. Future Flutter client organization
 
@@ -284,8 +286,8 @@ Phase 7 — Report templates, PDF generation, review and issue workflow.
 Phase 8 — Administration, audit, backups and notifications.
   - Organization settings, member invitations, project assignments, role/permission administration and settings.
   - Append-only audit events for sensitive actions, notification delivery/retry, backup scheduling, retention and tested restore procedures.
-Phase 9 — Flutter Web integration, accessibility, responsive UX and end-to-end tests.
-  - Confirm and integrate the dedicated Flutter Web client against the stable versioned REST API; do not confuse it with the current React/Vite web client.
+Phase 9 — Frontend integration, accessibility, responsive UX and end-to-end tests.
+  - Complete the current Vite/vanilla-JavaScript web client against the stable versioned REST API. Flutter is a separate future client and must use the same API; do not introduce a framework rewrite as part of incremental page delivery.
   - Keyboard navigation, semantic labels, contrast, responsive layouts, loading/empty/error states and cross-browser coverage.
   - End-to-end journeys for authentication, tenant isolation, project-to-report workflows and file access.
 Phase 10 — Production hardening and deployment.

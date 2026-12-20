@@ -14,12 +14,25 @@ from models.project import Project
 from models.property import Property
 from models.user import User
 from routes.auth import get_current_user
+from routes.properties import WRITE_ROLES
 from schemas.document import DocumentDownloadResponse, DocumentResponse
 from services.firebase_service import get_firebase_storage_bucket
 
 router = APIRouter()
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 ALLOWED_MIME_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
+
+
+def _validate_file_signature(content: bytes, mime_type: str) -> bool:
+    """Reject files whose bytes do not match their declared content type."""
+    signatures = {
+        "application/pdf": lambda data: data.startswith(b"%PDF-"),
+        "image/jpeg": lambda data: data.startswith(b"\xff\xd8\xff"),
+        "image/png": lambda data: data.startswith(b"\x89PNG\r\n\x1a\n"),
+        "image/webp": lambda data: len(data) >= 12 and data.startswith(b"RIFF") and data[8:12] == b"WEBP",
+    }
+    validator = signatures.get(mime_type)
+    return bool(validator and validator(content))
 
 
 def _require_member(db: Session, organization_id: int, user_id: int):
@@ -41,7 +54,9 @@ async def upload_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _require_member(db, organization_id, current_user.id)
+    membership = _require_member(db, organization_id, current_user.id)
+    if membership.role not in WRITE_ROLES | {"report_officer"}:
+        raise HTTPException(status_code=403, detail="You do not have permission to upload documents")
     if file.content_type not in ALLOWED_MIME_TYPES:
         raise HTTPException(status_code=415, detail="Only PDF and common image files are allowed")
     content = await file.read(MAX_UPLOAD_BYTES + 1)
@@ -49,6 +64,8 @@ async def upload_document(
         raise HTTPException(status_code=400, detail="The uploaded file is empty")
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Maximum upload size is 20 MB")
+    if not _validate_file_signature(content, file.content_type):
+        raise HTTPException(status_code=415, detail="File contents do not match the declared file type")
 
     if property_id is not None:
         property_record = db.query(Property).filter_by(id=property_id, organization_id=organization_id).first()

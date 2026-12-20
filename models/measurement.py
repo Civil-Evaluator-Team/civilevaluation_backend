@@ -2,6 +2,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, Integer, JSON, Numeric, Str
 from sqlalchemy.sql import func
 
 from database.connection import Base
+from services.measurement_service import calculation_assumptions, formula_description
 
 
 class Measurement(Base):
@@ -15,9 +16,18 @@ class Measurement(Base):
     title = Column(String(180), nullable=False)
     calculation_type = Column(String(60), nullable=False)
     dimensions = Column(JSON, nullable=False)
+    dimension_unit = Column(String(12), nullable=False, default="m", server_default="m")
     result = Column(Numeric(18, 6), nullable=False)
     unit = Column(String(30), nullable=False)
     formula_version = Column(String(20), nullable=False, default="1.0", server_default="1.0")
     notes = Column(Text, nullable=True)
     measured_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     measured_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    @property
+    def formula(self):
+        return formula_description(self.calculation_type)
+
+    @property
+    def assumptions(self):
+        return calculation_assumptions(self.calculation_type)

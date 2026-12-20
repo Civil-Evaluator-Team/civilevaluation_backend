@@ -12,8 +12,11 @@ from models.property import Property
 from models.user import User
 from routes.auth import get_current_user
 from routes.properties import WRITE_ROLES
-from schemas.measurement import MeasurementCalculateRequest, MeasurementCalculationResponse, MeasurementCreate, MeasurementResponse
-from services.measurement_service import FORMULA_VERSION, calculate_measurement
+from schemas.measurement import (MeasurementCalculateRequest, MeasurementCalculationResponse,
+    MeasurementConvertRequest, MeasurementConvertResponse, MeasurementCreate, MeasurementResponse)
+from services.measurement_service import (FORMULA_VERSION, UNIT_FACTORS, calculate_measurement,
+    calculation_assumptions, convert_unit, formula_description, infer_dimension_unit,
+    normalize_unit, result_unit_for)
 
 router = APIRouter()
 
@@ -29,15 +32,32 @@ def _get_membership(db: Session, organization_id: int, user_id: int):
 
 @router.post("/measurements/calculate", response_model=MeasurementCalculationResponse)
 def calculate_measurement_preview(payload: MeasurementCalculateRequest, current_user: User = Depends(get_current_user)):
+    dimension_unit = payload.dimension_unit or "m"
     try:
-        result = calculate_measurement(payload.calculation_type, payload.dimensions)
+        result = calculate_measurement(payload.calculation_type, payload.dimensions, dimension_unit)
     except (ValueError, InvalidOperation) as error:
         raise HTTPException(status_code=422, detail=str(error))
     return MeasurementCalculationResponse(
         calculation_type=payload.calculation_type,
         dimensions=payload.dimensions,
+        dimension_unit=dimension_unit,
         result=result,
+        result_unit=result_unit_for(payload.calculation_type, dimension_unit),
+        formula=formula_description(payload.calculation_type),
+        assumptions=calculation_assumptions(payload.calculation_type),
         formula_version=FORMULA_VERSION,
+    )
+
+
+@router.post("/measurements/convert", response_model=MeasurementConvertResponse)
+def convert_measurement_unit(payload: MeasurementConvertRequest, current_user: User = Depends(get_current_user)):
+    try:
+        result = convert_unit(payload.value, payload.from_unit, payload.to_unit, payload.dimension)
+    except (ValueError, InvalidOperation) as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    return MeasurementConvertResponse(
+        value=payload.value, from_unit=payload.from_unit, to_unit=payload.to_unit,
+        dimension=payload.dimension, result=result,
     )
 
 
@@ -54,10 +74,32 @@ def create_measurement(organization_id: int, payload: MeasurementCreate, db: Ses
         building = db.query(Building).filter_by(id=payload.building_id, property_id=property_record.id, organization_id=organization_id).first()
         if building is None:
             raise HTTPException(status_code=404, detail="Building not found under this property")
+    dimension_unit = payload.dimension_unit or infer_dimension_unit(payload.unit, payload.calculation_type)
     try:
-        result = calculate_measurement(payload.calculation_type, payload.dimensions)
+        result = calculate_measurement(payload.calculation_type, payload.dimensions, dimension_unit)
     except (ValueError, InvalidOperation) as error:
         raise HTTPException(status_code=422, detail=str(error))
+    result_unit = result_unit_for(payload.calculation_type, dimension_unit)
+    requested_unit = normalize_unit(payload.unit)
+    if payload.calculation_type == "brick_count":
+        if requested_unit not in {"pcs", "piece", "pieces", "no", "nos"}:
+            raise HTTPException(status_code=422, detail="Brick count must use pcs as its result unit")
+    elif payload.calculation_type == "paint_litres":
+        if requested_unit not in {"l", "litre", "liter"}:
+            raise HTTPException(status_code=422, detail="Paint quantity must use litres as its result unit")
+    else:
+        result_dimension = (
+            "mass" if payload.calculation_type == "steel_bar_weight" else
+            "length" if payload.calculation_type in {"length", "rectangle_perimeter", "circle_circumference"} else
+            "area" if payload.calculation_type in {"rectangle_area", "triangle_area", "heron_triangle_area", "circle_area", "trapezoid_area", "wall_area", "plaster_area"} else
+            "volume"
+        )
+        if requested_unit not in UNIT_FACTORS[result_dimension]:
+            raise HTTPException(status_code=422, detail=f"Result unit must be a valid {result_dimension} unit")
+        try:
+            result = convert_unit(result, result_unit, payload.unit, result_dimension)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error))
     record = Measurement(
         organization_id=organization_id,
         project_id=payload.project_id,
@@ -66,6 +108,7 @@ def create_measurement(organization_id: int, payload: MeasurementCreate, db: Ses
         title=payload.title,
         calculation_type=payload.calculation_type,
         dimensions={key: str(value) for key, value in payload.dimensions.items()},
+        dimension_unit=dimension_unit,
         result=result,
         unit=payload.unit,
         formula_version=FORMULA_VERSION,

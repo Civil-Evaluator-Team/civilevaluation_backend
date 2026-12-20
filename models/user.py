@@ -17,5 +17,6 @@ class User(Base):
     phone = Column(String(40), nullable=True)
     photo_url = Column(String(2048), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True, server_default="true")
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    # Existing production rows include nullable timestamps; keep ORM metadata aligned.
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=True)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

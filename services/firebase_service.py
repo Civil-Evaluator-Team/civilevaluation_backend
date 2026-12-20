@@ -52,7 +52,10 @@ def verify_firebase_id_token(id_token: str) -> dict:
 
     try:
         return auth.verify_id_token(id_token, app=app, check_revoked=True)
-    except Exception:
+    except Exception as exc:
+        # Log the exception type for diagnosis without ever logging the token.
+        # Keep the public response generic so token details are not disclosed.
+        logging.warning("Firebase ID token verification failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=401, detail="Invalid or expired Firebase ID token")
 
 

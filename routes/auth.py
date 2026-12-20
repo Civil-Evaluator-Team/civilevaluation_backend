@@ -58,9 +58,10 @@ def get_current_user(
 
     # Keep application profile fields editable in Civil Evaluator. Firebase is
     # authoritative for identity and verified email, not for every profile edit.
-    user.email = email
-    db.commit()
-    db.refresh(user)
+    if user.email != email:
+        user.email = email
+        db.commit()
+        db.refresh(user)
     return user
 
 

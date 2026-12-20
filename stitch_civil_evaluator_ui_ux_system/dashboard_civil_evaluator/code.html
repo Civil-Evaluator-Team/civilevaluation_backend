@@ -1,0 +1,788 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Civil Evaluator</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#102B46',
+        'engineering-blue': '#285B80',
+        'light-background': '#F4F7FA',
+        'white-surface': '#FFFFFF',
+        'muted-amber': '#D69A43',
+        'success-green': '#28734A',
+        'primary': '#102B46',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#001D36',
+        'secondary': '#285B80',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E7F2FF',
+        'on-secondary-container': '#001E31',
+        'surface': '#F4F7FA',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#EEF1F8',
+        'surface-container': '#E0E2EA',
+        'on-surface': '#181C21',
+        'on-surface-variant': '#43474D',
+        'outline': '#74777E',
+        'outline-variant': '#C3C6CE',
+        'success': '#28734A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E3F5EB',
+        'on-success-container': '#00391E',
+        'warning': '#D69A43',
+        'on-warning': '#291800',
+        'warning-container': '#FFEEDD',
+        'on-warning-container': '#452B00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+        'page-margin-mobile': '16px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Navigation Drawer Backdrop -->
+    <div id="mobile-drawer-backdrop" hidden class="fixed inset-0 bg-primary/40 z-40 lg:hidden" onclick="toggleMobileDrawer(false)"></div>
+
+    <!-- Fixed Left Navigation Sidebar (Desktop) & Slide-Over Drawer (Mobile/Tablet) -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-[260px] min-h-[1024px] bg-primary text-on-primary flex flex-col border-r border-secondary/30 -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Brand Header -->
+      <div class="h-16 px-gutter-md flex items-center justify-between border-b border-secondary/40 shrink-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-secondary text-on-secondary shrink-0">
+            <span class="material-symbols-outlined text-[20px]">architecture</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-primary leading-tight" data-design-text-token="title-md">Civil Evaluator</span>
+            <span class="font-body text-body-sm text-primary-container/80 leading-tight" data-design-text-token="body-sm">Engineering Suite</span>
+          </div>
+        </a>
+        <button type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-on-primary hover:bg-secondary/40" aria-label="Close navigation menu" onclick="toggleMobileDrawer(false)">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation Groups -->
+      <nav aria-label="Main navigation" class="flex-1 overflow-y-auto px-gutter-sm py-gutter-md space-y-gutter-lg">
+        <div>
+          <p class="px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase tracking-wider text-primary-container/70" data-design-text-token="label-sm">Overview &amp; Registry</p>
+          <ul class="space-y-1">
+            <li>
+              <a href="#dashboard" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded bg-secondary text-on-secondary font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+                <span data-design-text-token="label-lg">Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="#projects" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_managed</span>
+                <span data-design-text-token="body-md">Projects</span>
+              </a>
+            </li>
+            <li>
+              <a href="#properties" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">landscape</span>
+                <span data-design-text-token="body-md">Properties &amp; Land</span>
+              </a>
+            </li>
+            <li>
+              <a href="#buildings" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">apartment</span>
+                <span data-design-text-token="body-md">Buildings &amp; Floors</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase tracking-wider text-primary-container/70" data-design-text-token="label-sm">Field &amp; Engineering</p>
+          <ul class="space-y-1">
+            <li>
+              <a href="#measurements" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">straighten</span>
+                <span data-design-text-token="body-md">Measurements</span>
+              </a>
+            </li>
+            <li>
+              <a href="#inspections" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
+                <span data-design-text-token="body-md">Inspections</span>
+              </a>
+            </li>
+            <li>
+              <a href="#documents" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+                <span data-design-text-token="body-md">Documents</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase tracking-wider text-primary-container/70" data-design-text-token="label-sm">Valuation &amp; Output</p>
+          <ul class="space-y-1">
+            <li>
+              <a href="#valuation" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance</span>
+                <span data-design-text-token="body-md">Valuation &amp; Finance</span>
+              </a>
+            </li>
+            <li>
+              <a href="#reports" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assignment</span>
+                <span data-design-text-token="body-md">Reports</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase tracking-wider text-primary-container/70" data-design-text-token="label-sm">Administration</p>
+          <ul class="space-y-1">
+            <li>
+              <a href="#team" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+                <span data-design-text-token="body-md">Team &amp; Members</span>
+              </a>
+            </li>
+            <li>
+              <a href="#org-settings" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+                <span data-design-text-token="body-md">Organization Settings</span>
+              </a>
+            </li>
+            <li>
+              <a href="#profile" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded text-on-primary/85 hover:bg-secondary/40 hover:text-on-primary font-body text-body-md transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+                <span data-design-text-token="body-md">My Profile</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer Status -->
+      <div class="p-gutter-md border-t border-secondary/40 text-body-sm text-primary-container/80 shrink-0">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-success"></span>
+          <span data-design-text-token="body-sm">API Connected • FastAPI v2</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header -->
+      <header class="sticky top-0 z-30 h-16 bg-surface-container-lowest border-b border-outline-variant px-page-margin-mobile md:px-page-margin flex items-center justify-between gap-gutter-md shrink-0">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low" aria-label="Open navigation menu" onclick="toggleMobileDrawer(true)">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+
+          <!-- Breadcrumb & Page Title -->
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1 text-body-sm text-on-surface-variant">
+              <span data-design-text-token="body-sm">Workspace</span>
+              <span aria-hidden="true">/</span>
+              <span class="text-on-surface" data-design-text-token="body-sm">Dashboard</span>
+            </nav>
+            <h1 class="font-headline text-headline-sm md:text-headline-md text-on-surface leading-tight" data-design-text-token="headline-md">Dashboard</h1>
+          </div>
+        </div>
+
+        <!-- Organization Switcher & User Profile Menu -->
+        <div class="flex items-center gap-gutter-sm md:gap-gutter-md shrink-0">
+          <!-- Organization Switcher -->
+          <div class="hidden sm:flex items-center">
+            <label for="org-switcher" class="sr-only">Active Organization</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-secondary absolute left-2.5 pointer-events-none" aria-hidden="true">corporate_fare</span>
+              <select id="org-switcher" class="min-h-10 pl-9 pr-8 py-1.5 rounded border border-outline-variant bg-surface text-label-md text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary">
+                <option value="himalayan">Himalayan Civil &amp; Valuation</option>
+                <option value="kathmandu-survey">Kathmandu Structural Group</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- User Profile Menu -->
+          <button type="button" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low transition-colors duration-state-change">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0" data-design-text-token="label-md">AS</span>
+            <div class="hidden md:flex flex-col text-left">
+              <span class="font-label text-label-md text-on-surface leading-tight" data-design-text-token="label-md">Er. Aarav Shrestha</span>
+              <span class="font-body text-body-sm text-on-surface-variant leading-tight" data-design-text-token="body-sm">Principal Evaluator</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main class="flex-1 p-page-margin-mobile md:p-page-margin space-y-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Quick Actions Bar -->
+        <section aria-label="Quick actions" class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Engineering Operations</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Start a new evaluation project, register a parcel, or log field measurements.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] rounded bg-primary text-on-primary hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Create Project</span>
+            </button>
+
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] rounded bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">add_location_alt</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Property</span>
+            </button>
+
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] rounded bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">calculate</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Record Measurement</span>
+            </button>
+
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] rounded bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">fact_check</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Schedule Inspection</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 6 KPI Cards -->
+        <section aria-label="Organization metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- KPI 1: Projects -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Active Projects</h3>
+                <p class="font-headline text-display-lg text-on-surface tabular-nums mt-gutter-xs" data-design-text-token="display-lg">24</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-primary-container text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-[20px]">folder_managed</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">6 in active field survey</span>
+              <span class="font-label text-label-md text-secondary" data-design-text-token="label-md">100% synced</span>
+            </div>
+          </article>
+
+          <!-- KPI 2: Properties -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Properties &amp; Land</h3>
+                <p class="font-headline text-display-lg text-on-surface tabular-nums mt-gutter-xs" data-design-text-token="display-lg">68</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-secondary-container text-on-secondary-container shrink-0">
+                <span class="material-symbols-outlined text-[20px]">landscape</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">142,850 sq. ft. total parcel area</span>
+            </div>
+          </article>
+
+          <!-- KPI 3: Buildings -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Buildings Assessed</h3>
+                <p class="font-headline text-display-lg text-on-surface tabular-nums mt-gutter-xs" data-design-text-token="display-lg">51</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-primary-container text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-[20px]">apartment</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">38 RCC frame • 13 steel / masonry</span>
+            </div>
+          </article>
+
+          <!-- KPI 4: Inspections -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Field Inspections</h3>
+                <p class="font-headline text-display-lg text-on-surface tabular-nums mt-gutter-xs" data-design-text-token="display-lg">19</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-warning-container text-on-warning-container shrink-0">
+                <span class="material-symbols-outlined text-[20px]">fact_check</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">4 critical structural observations open</span>
+            </div>
+          </article>
+
+          <!-- KPI 5: Valuations -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Total Assessed Value</h3>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums mt-gutter-xs" data-design-text-token="headline-lg">NPR 482.6M</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
+                <span class="material-symbols-outlined text-[20px]">account_balance</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">18 finalized valuations • 6 in calculation</span>
+            </div>
+          </article>
+
+          <!-- KPI 6: Reports -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Evaluation Reports</h3>
+                <p class="font-headline text-display-lg text-on-surface tabular-nums mt-gutter-xs" data-design-text-token="display-lg">15</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
+                <span class="material-symbols-outlined text-[20px]">assignment_turned_in</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between border-t border-outline-variant pt-gutter-sm">
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">12 issued • 3 pending officer review</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Status Summaries Row -->
+        <section aria-label="Status summaries" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+          <!-- Project & Report Workflow Summary -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Project &amp; Report Pipeline</h2>
+                <p class="font-body text-body-sm text-on-surface-variant text-balance" data-design-text-token="body-sm">Distribution across engineering workflow stages</p>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">24 Total</span>
+            </header>
+
+            <div class="space-y-gutter-sm">
+              <div class="flex items-center justify-between py-2 border-b border-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Draft &amp; Document Intake</span>
+                </div>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">5 projects (20.8%)</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Field Survey &amp; Measurements</span>
+                </div>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">8 projects (33.3%)</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-warning"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Report Officer Review</span>
+                </div>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">4 projects (16.7%)</span>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Issued &amp; Archived</span>
+                </div>
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">7 projects (29.2%)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inspection Severity Breakdown -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Inspection Observation Severity</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Open structural and site findings requiring sign-off</p>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">31 Findings</span>
+            </header>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="p-gutter-md rounded border border-outline-variant bg-error-container/40">
+                <div class="flex items-center justify-between mb-gutter-xs">
+                  <span class="font-label text-label-md text-on-error-container" data-design-text-token="label-md">Critical</span>
+                  <span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">error</span>
+                </div>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">4</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Foundation &amp; column spalling</p>
+              </div>
+
+              <div class="p-gutter-md rounded border border-outline-variant bg-warning-container/50">
+                <div class="flex items-center justify-between mb-gutter-xs">
+                  <span class="font-label text-label-md text-on-warning-container" data-design-text-token="label-md">Moderate</span>
+                  <span class="material-symbols-outlined text-[18px] text-on-warning-container" aria-hidden="true">warning</span>
+                </div>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">11</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Moisture &amp; hairline plaster cracks</p>
+              </div>
+
+              <div class="p-gutter-md rounded border border-outline-variant bg-secondary-container/50">
+                <div class="flex items-center justify-between mb-gutter-xs">
+                  <span class="font-label text-label-md text-on-secondary-container" data-design-text-token="label-md">Minor</span>
+                  <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">info</span>
+                </div>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">9</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1 text-balance" data-design-text-token="body-sm">Cosmetic finish &amp; drainage slope</p>
+              </div>
+
+              <div class="p-gutter-md rounded border border-outline-variant bg-success-container/50">
+                <div class="flex items-center justify-between mb-gutter-xs">
+                  <span class="font-label text-label-md text-on-success-container" data-design-text-token="label-md">Verified / Cleared</span>
+                  <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check_circle</span>
+                </div>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">7</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Remediation confirmed on site</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Recent Projects Table + Recent Records -->
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg items-start">
+
+          <!-- Recent Projects Table (2 columns on xl) -->
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="xl:col-span-2 bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+            <div class="p-gutter-md border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Recent Projects</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Active property and structural evaluation assignments</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <div class="relative w-full sm:w-56">
+                  <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                  <input id="project-search" type="search" placeholder="Filter projects..." oninput="filterProjects(this.value)" class="w-full min-h-[36px] pl-8 pr-gutter-sm py-1.5 rounded border border-outline-variant bg-surface text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-secondary focus:ring-1 focus:ring-secondary">
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low border-b border-outline-variant">
+                  <tr>
+                    <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">
+                      <span data-design-text-token="label-md">Code</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">
+                      <span data-design-text-token="label-md">Project &amp; Location</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">
+                      <span data-design-text-token="label-md">Valuation</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">
+                      <span data-design-text-token="label-md">Status</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">
+                      <span data-design-text-token="label-md">Action</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="projects-tbody" class="divide-y divide-outline-variant">
+                  <tr class="project-row hover:bg-surface-container-low transition-colors duration-state-change" data-search="ce-2026-041 patan commercial complex lalitpur">
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="mono-md">CE-2026-041</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm">
+                      <p class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Patan Commercial Complex</p>
+                      <p class="font-body text-body-sm text-on-surface-variant text-balance" data-design-text-token="body-sm">Lalitpur-03 • 14,820 sq. ft.</p>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                      <span data-design-text-token="mono-md">NPR 29,670,000</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+                      <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                        <span class="font-label text-label-md" data-design-text-token="label-md">In Review</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                      <a href="#project-041" class="font-label text-label-md text-secondary hover:underline" data-design-text-token="label-md">Open</a>
+                    </td>
+                  </tr>
+
+                  <tr class="project-row hover:bg-surface-container-low transition-colors duration-state-change" data-search="ce-2026-039 bhaktapur industrial warehouse audit">
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="mono-md">CE-2026-039</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm">
+                      <p class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Bhaktapur Industrial Warehouse</p>
+                      <p class="font-body text-body-sm text-on-surface-variant text-balance" data-design-text-token="body-sm">Suryabinayak-08 • 32,400 sq. ft.</p>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                      <span data-design-text-token="mono-md">NPR 64,120,000</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+                      <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-warning-container text-on-warning-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+                        <span class="font-label text-label-md" data-design-text-token="label-md">Field Survey</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                      <a href="#project-039" class="font-label text-label-md text-secondary hover:underline" data-design-text-token="label-md">Open</a>
+                    </td>
+                  </tr>
+
+                  <tr class="project-row hover:bg-surface-container-low transition-colors duration-state-change" data-search="ce-2026-037 maharajgunj residential villa kathmandu">
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="mono-md">CE-2026-037</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm">
+                      <p class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Maharajgunj Residential Villa</p>
+                      <p class="font-body text-body-sm text-on-surface-variant text-balance" data-design-text-token="body-sm">Kathmandu-03 • 6,240 sq. ft.</p>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                      <span data-design-text-token="mono-md">NPR 41,800,000</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-success-container text-on-success-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                        <span class="font-label text-label-md" data-design-text-token="label-md">Issued</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                      <a href="#project-037" class="font-label text-label-md text-secondary hover:underline" data-design-text-token="label-md">Open</a>
+                    </td>
+                  </tr>
+
+                  <tr class="project-row hover:bg-surface-container-low transition-colors duration-state-change" data-search="ce-2026-034 pokhara lakeside hotel annex kaski">
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="mono-md">CE-2026-034</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm">
+                      <p class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Pokhara Lakeside Hotel Annex</p>
+                      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Kaski-06 • 19,500 sq. ft.</p>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                      <span data-design-text-token="mono-md">NPR 88,450,000</span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm whitespace-nowrap">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-success-container text-on-success-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                        <span class="font-label text-label-md" data-design-text-token="label-md">Issued</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
+                      <a href="#project-034" class="font-label text-label-md text-secondary hover:underline" data-design-text-token="label-md">Open</a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- Empty State for Search -->
+              <div id="projects-empty" hidden class="p-gutter-xl text-center">
+                <span class="material-symbols-outlined text-[32px] text-on-surface-variant mb-gutter-xs">search_off</span>
+                <p class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">No matching projects</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Clear the search filter or create a new evaluation project.</p>
+              </div>
+            </div>
+
+            <div class="px-gutter-md py-gutter-sm border-t border-outline-variant bg-surface-container-lowest flex items-center justify-between">
+              <span id="projects-count" class="text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Showing 4 of 24 projects</span>
+              <a href="#all-projects" class="font-label text-label-md text-secondary hover:underline" data-design-text-token="label-md">View all projects</a>
+            </div>
+          </div>
+
+          <!-- Recent Records Feed (1 column on xl) -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+            <div class="p-gutter-md border-b border-outline-variant flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Recent Records</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Latest engineering &amp; report logs</p>
+              </div>
+            </div>
+
+            <ul class="divide-y divide-outline-variant">
+              <li class="p-gutter-md hover:bg-surface-container-low transition-colors duration-state-change">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-container text-on-primary-container shrink-0 mt-0.5">
+                      <span class="material-symbols-outlined text-[16px]">straighten</span>
+                    </span>
+                    <div>
+                      <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Floor Area Worksheet Saved</p>
+                      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">CE-2026-041 • 3,420.50 sq. ft. (Ground)</p>
+                      <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">By Er. S. Maharjan • 17 Dec 2026, 09:42</p>
+                    </div>
+                  </div>
+                </div>
+              </li>
+
+              <li class="p-gutter-md hover:bg-surface-container-low transition-colors duration-state-change">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-error-container text-on-error-container shrink-0 mt-0.5">
+                      <span class="material-symbols-outlined text-[16px]">warning</span>
+                    </span>
+                    <div>
+                      <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Critical Observation Logged</p>
+                      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">INS-2026-118 • Column C4 rebar exposure</p>
+                      <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">By Er. R. Karki • 16 Dec 2026, 16:15</p>
+                    </div>
+                  </div>
+                </div>
+              </li>
+
+              <li class="p-gutter-md hover:bg-surface-container-low transition-colors duration-state-change">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-success-container text-on-success-container shrink-0 mt-0.5">
+                      <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
+                    </span>
+                    <div>
+                      <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Report v2.1 Issued</p>
+                      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">CE-2026-037 • Signed PDF ready</p>
+                      <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">By Er. A. Shrestha • 16 Dec 2026, 11:20</p>
+                    </div>
+                  </div>
+                </div>
+              </li>
+
+              <li class="p-gutter-md hover:bg-surface-container-low transition-colors duration-state-change">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-secondary-container text-on-secondary-container shrink-0 mt-0.5">
+                      <span class="material-symbols-outlined text-[16px]">upload_file</span>
+                    </span>
+                    <div>
+                      <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Cadastral Blueprint Uploaded</p>
+                      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Parcel 104-02-884 • Sheet 102-1182.pdf</p>
+                      <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">By N. Gurung • 15 Dec 2026, 14:05</p>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleMobileDrawer(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      }
+    }
+
+    function filterProjects(query) {
+      const q = (query || '').trim().toLowerCase();
+      const rows = document.querySelectorAll('.project-row');
+      let visible = 0;
+      rows.forEach((row) => {
+        const hay = row.getAttribute('data-search') || '';
+        const match = !q || hay.includes(q);
+        row.hidden = !match;
+        if (match) visible++;
+      });
+      document.getElementById('projects-empty').hidden = visible > 0;
+      document.getElementById('projects-count').textContent =
+        visible === 4 ? 'Showing 4 of 24 projects' : `Showing ${visible} matching project${visible === 1 ? '' : 's'}`;
+    }
+  </script>
+
+
+</body></html>
