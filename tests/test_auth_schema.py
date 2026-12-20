@@ -1,48 +1,23 @@
 import pytest
 from pydantic import ValidationError
-from schemas.auth import RegisterRequest
+
+from schemas.organization import OrganizationCreate
 
 
-def test_valid_registration():
-
-    user = RegisterRequest(
-        full_name="Ayush Chaurasiya",
-        email="ayush@example.com",
-        password="password123",
-        confirm_password="password123"
+def test_valid_organization():
+    organization = OrganizationCreate(
+        name="Apex Engineering Consultants",
+        registration_number="REG-001",
+        email="office@example.com",
     )
+    assert organization.name == "Apex Engineering Consultants"
 
-    assert user.full_name == "Ayush Chaurasiya"
 
-
-def test_invalid_email():
-
+def test_organization_name_is_required():
     with pytest.raises(ValidationError):
-        RegisterRequest(
-            full_name="Ayush Chaurasiya",
-            email="invalid-email",
-            password="password123",
-            confirm_password="password123"
-        )
+        OrganizationCreate(name="A")
 
 
-def test_password_mismatch():
-
-    with pytest.raises(ValidationError):
-        RegisterRequest(
-            full_name="Ayush Chaurasiya",
-            email="ayush@example.com",
-            password="password123",
-            confirm_password="different123"
-        )
-
-
-def test_short_password():
-
-    with pytest.raises(ValidationError):
-        RegisterRequest(
-            full_name="Ayush Chaurasiya",
-            email="ius84ya@gmail.com",
-            password="aayush123",
-            confirm_password="123"
-        )
+def test_organization_optional_fields_can_be_omitted():
+    organization = OrganizationCreate(name="Civil Evaluator Engineering")
+    assert organization.phone is None

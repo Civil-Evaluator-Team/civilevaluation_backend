@@ -12,6 +12,13 @@ def test_home():
     assert response.json()["status"] == "success"
 
 
+def test_firebase_auth_routes_are_exposed_without_manual_registration():
+    paths = app.openapi()["paths"]
+
+    assert "/api/v1/auth/me" in paths
+    assert "/api/v1/auth/register" not in paths
+
+
 def test_health():
     response = client.get("/health")
 
