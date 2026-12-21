@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { User } from 'firebase/auth'
+import type { User } from '../lib/api'
+import { Button, Card, FormField } from './ui'
 import {
   createReport,
   generateReport,
@@ -135,7 +136,7 @@ export default function ReportsPanel({ user, organization, properties, valuation
   }
 
   return (
-    <section className="projects-panel report-panel" id="reports">
+    <Card className="projects-panel report-panel" id="reports">
       <div className="section-heading project-heading">
         <div>
           <p className="eyebrow">REPORT GENERATION & EXPORT</p>
@@ -148,13 +149,13 @@ export default function ReportsPanel({ user, organization, properties, valuation
       {notice && <div className="alert success">{notice}</div>}
       {canWrite && <form className="project-form" onSubmit={handleCreate}>
         <div className="form-row">
-          <label>Property
+          <FormField label="Property" required>
             <select name="property_id" required defaultValue="">
               <option value="" disabled>Select property</option>
               {properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}
             </select>
-          </label>
-          <label>Valuation record <span className="optional">Optional</span>
+          </FormField>
+          <FormField label="Valuation record" hint="Optional">
             <select name="valuation_record_id" defaultValue="">
               <option value="">No valuation linked</option>
               {valuations.map((valuation) => (
@@ -163,19 +164,17 @@ export default function ReportsPanel({ user, organization, properties, valuation
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
         </div>
-        <label>Report number <span className="optional">Leave blank to generate automatically</span>
+        <FormField label="Report number" hint="Leave blank to generate automatically">
           <input name="report_number" placeholder="e.g. CE-2026-001" maxLength={80} />
-        </label>
-        <button className="primary-button" disabled={busy || !properties.length}>
+        </FormField>
+        <Button type="submit" disabled={busy || !properties.length}>
           {busy ? 'Creating…' : 'Create draft report'} <span>→</span>
-        </button>
+        </Button>
       </form>}
       <div className="report-toolbar">
-        <label>Search reports
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by report number, property or status" />
-        </label>
+        <FormField label="Search reports"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by report number, property or status" /></FormField>
       </div>
       {loading ? <div className="empty-projects"><strong>Loading reports…</strong></div> :
         !filteredReports.length ? <div className="empty-projects"><span>▥</span><strong>{reports.length ? 'No matching reports' : 'No reports created'}</strong><p>Create a draft report to generate a PDF evaluation document.</p></div> :
@@ -190,23 +189,23 @@ export default function ReportsPanel({ user, organization, properties, valuation
               {canWrite && editingReportId === report.id ? (
                 <form className="report-edit-form" onSubmit={(event) => handleUpdateReport(event, report.id)}>
                   <input aria-label="Report number" value={draftReportNumber} onChange={(event) => setDraftReportNumber(event.target.value)} maxLength={80} required />
-                  <button className="text-button" disabled={busyId === report.id}>Save</button>
-                  <button className="text-button" type="button" onClick={() => setEditingReportId(null)}>Cancel</button>
+                   <Button variant="text" type="submit" disabled={busyId === report.id}>Save</Button>
+                   <Button variant="text" type="button" onClick={() => setEditingReportId(null)}>Cancel</Button>
                 </form>
               ) : canWrite && report.status !== 'issued' ? (
-                <button className="text-button" onClick={() => { setEditingReportId(report.id); setDraftReportNumber(report.report_number) }}>Edit</button>
+                <Button variant="text" onClick={() => { setEditingReportId(report.id); setDraftReportNumber(report.report_number) }}>Edit</Button>
               ) : null}
-              {canIssue && report.status === 'generated' && <button className="text-button" disabled={busyId === report.id} onClick={() => handleIssue(report.id)}>Issue report</button>}
+              {canIssue && report.status === 'generated' && <Button variant="text" disabled={busyId === report.id} onClick={() => handleIssue(report.id)}>Issue report</Button>}
               {canWrite && report.status === 'draft' ? (
-                <button className="text-button" disabled={busyId === report.id} onClick={() => handleGenerate(report.id)}>
+                <Button variant="text" disabled={busyId === report.id} onClick={() => handleGenerate(report.id)}>
                   {busyId === report.id ? 'Working…' : 'Generate PDF'}
-                </button>
+                </Button>
               ) : null}
-              {(report.status === 'generated' || report.status === 'issued') && <button className="text-button" disabled={busyId === report.id} onClick={() => handleDownload(report.id)}>Download ↗</button>}
+              {(report.status === 'generated' || report.status === 'issued') && <Button variant="text" disabled={busyId === report.id} onClick={() => handleDownload(report.id)}>Download ↗</Button>}
             </article>
           ))}
         </div>
       }
-    </section>
+    </Card>
   )
 }

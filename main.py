@@ -1,5 +1,9 @@
 import os
+from contextlib import asynccontextmanager
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -17,12 +21,32 @@ from routes.inspections import router as inspections_router
 from routes.documents import router as documents_router
 from routes.valuations import router as valuations_router
 from routes.reports import router as reports_router
+from routes.structural_design import router as structural_design_router
+
+
+def initialize_database():
+    """Bring the configured database to the latest reviewed Alembic revision."""
+    config = Config(str(Path(__file__).resolve().parent / "alembic.ini"))
+    command.upgrade(config, "head")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    initialize_database()
+    yield
 
 
 app = FastAPI(
     title="Civil Evaluator Backend",
     description="Backend API for Nepal's Civil Property Evaluation System",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.include_router(
+    structural_design_router,
+    prefix="/api/v1",
+    tags=["Structural Design"],
 )
 
 app.include_router(

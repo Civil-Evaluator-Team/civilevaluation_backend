@@ -15,8 +15,9 @@ def upgrade():
         sa.Column("organization_id", sa.Integer(), sa.ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True),
         sa.Column("name", sa.String(length=180), nullable=False),
         sa.Column("template_version", sa.String(length=20), server_default="1.0", nullable=False),
-        sa.Column("configuration", sa.JSON(), server_default=sa.text("'{}'::json"), nullable=False),
-        sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False),
+        # Keep the default portable: PostgreSQL's ::json cast is invalid in SQLite.
+        sa.Column("configuration", sa.JSON(), nullable=False),
+        sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     )
     op.create_index("ix_report_templates_id", "report_templates", ["id"])

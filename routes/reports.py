@@ -1,7 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -12,13 +13,13 @@ from models.measurement import Measurement
 from models.organization import Organization, OrganizationMember
 from models.project import Project
 from models.property import Property
-from models.report import Report
+from models.report import Report, ReportTemplate
 from models.valuation import ValuationRecord
 from models.user import User
 from routes.auth import get_current_user
 from routes.properties import WRITE_ROLES
-from schemas.report import ReportCreate, ReportDownloadResponse, ReportResponse, ReportUpdate
-from services.firebase_service import get_firebase_storage_bucket
+from schemas.report import ReportCreate, ReportResponse, ReportUpdate
+from services.local_storage import save_file, read_file, delete_file
 from services.report_service import build_property_report
 
 router = APIRouter()
@@ -45,6 +46,14 @@ def create_report(organization_id: int, payload: ReportCreate, db: Session = Dep
         valuation = db.query(ValuationRecord).filter_by(id=payload.valuation_record_id, organization_id=organization_id, property_id=property_record.id).first()
         if valuation is None:
             raise HTTPException(status_code=404, detail="Valuation not found for this property")
+    if payload.template_id is not None:
+        template = db.query(ReportTemplate).filter(
+            ReportTemplate.id == payload.template_id,
+            ReportTemplate.is_active.is_(True),
+            (ReportTemplate.organization_id.is_(None) | (ReportTemplate.organization_id == organization_id)),
+        ).first()
+        if template is None:
+            raise HTTPException(status_code=404, detail="Active report template not found in this organization")
     report = Report(
         organization_id=organization_id,
         project_id=property_record.project_id,
@@ -58,7 +67,7 @@ def create_report(organization_id: int, payload: ReportCreate, db: Session = Dep
     db.add(report)
     try:
         db.commit()
-    except Exception:
+    except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="Report number already exists or report could not be created")
     db.refresh(report)
@@ -86,6 +95,7 @@ def update_report(
         raise HTTPException(status_code=403, detail="You do not have permission to edit reports")
     if report.status == "issued":
         raise HTTPException(status_code=409, detail="Issued reports are immutable; create a new report revision")
+    previous_storage_key = report.storage_key
     report.report_number = payload.report_number.strip()
     report.storage_key = None
     report.status = "draft"
@@ -95,6 +105,13 @@ def update_report(
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="A report with this number already exists in the organization")
+    if previous_storage_key:
+        try:
+            delete_file(previous_storage_key)
+        except (OSError, ValueError):
+            # The database no longer references this file. A cleanup failure
+            # must not turn a successful report revision into a failed request.
+            pass
     db.refresh(report)
     return report
 
@@ -111,11 +128,13 @@ def generate_report(report_id: int, db: Session = Depends(get_db), current_user:
     organization = db.query(Organization).filter_by(id=report.organization_id).first()
     if property_record is None or organization is None:
         raise HTTPException(status_code=404, detail="Report source records were not found")
-    project = db.query(Project).filter_by(id=report.project_id).first() if report.project_id else None
+    project = db.query(Project).filter_by(id=report.project_id, organization_id=report.organization_id).first() if report.project_id else None
     buildings = db.query(Building).filter_by(property_id=property_record.id, organization_id=report.organization_id).all()
     inspections = db.query(Inspection).filter_by(property_id=property_record.id, organization_id=report.organization_id).all()
     measurements = db.query(Measurement).filter_by(property_id=property_record.id, organization_id=report.organization_id).all()
-    valuation = db.query(ValuationRecord).filter_by(id=report.valuation_record_id).first() if report.valuation_record_id else None
+    valuation = db.query(ValuationRecord).filter_by(
+        id=report.valuation_record_id, organization_id=report.organization_id, property_id=property_record.id
+    ).first() if report.valuation_record_id else None
     pdf_bytes = build_property_report(
         report_number=report.report_number,
         organization=organization,
@@ -127,27 +146,36 @@ def generate_report(report_id: int, db: Session = Depends(get_db), current_user:
         valuation=valuation,
     )
     storage_key = f"organizations/{report.organization_id}/reports/{report.report_number}_v{report.version}.pdf"
-    bucket = get_firebase_storage_bucket()
-    blob = bucket.blob(storage_key)
     try:
-        blob.upload_from_string(pdf_bytes, content_type="application/pdf")
+        save_file(storage_key, pdf_bytes)
     except Exception:
-        raise HTTPException(status_code=502, detail="Generated PDF could not be stored")
+        raise HTTPException(status_code=500, detail="Generated PDF could not be stored locally")
     report.storage_key = storage_key
     report.status = "generated"
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        try:
+            delete_file(storage_key)
+        except (OSError, ValueError):
+            pass
+        raise HTTPException(status_code=500, detail="Generated report could not be saved to the database")
     db.refresh(report)
     return report
 
 
-@router.get("/reports/{report_id}/download-url", response_model=ReportDownloadResponse)
+@router.get("/reports/{report_id}/download-url")
 def get_report_download_url(report_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     report = db.query(Report).filter_by(id=report_id).first()
     if report is None or not report.storage_key:
         raise HTTPException(status_code=404, detail="Generated report not found")
     _member(db, report.organization_id, current_user.id)
-    blob = get_firebase_storage_bucket().blob(report.storage_key)
-    return ReportDownloadResponse(download_url=blob.generate_signed_url(version="v4", expiration=timedelta(minutes=5), method="GET"), expires_in_seconds=300)
+    try:
+        path = read_file(report.storage_key)
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(status_code=404, detail="Local report file not found")
+    return FileResponse(path, media_type="application/pdf", filename=f"{report.report_number}.pdf")
 
 
 @router.post("/reports/{report_id}/issue", response_model=ReportResponse)
@@ -158,6 +186,8 @@ def issue_report(report_id: int, db: Session = Depends(get_db), current_user: Us
     membership = _member(db, report.organization_id, current_user.id)
     if membership.role not in {"owner", "admin", "project_manager", "report_officer"}:
         raise HTTPException(status_code=403, detail="You do not have permission to issue reports")
+    if report.status == "issued":
+        raise HTTPException(status_code=409, detail="This report has already been issued")
     if not report.storage_key:
         raise HTTPException(status_code=409, detail="Generate the PDF before issuing this report")
     report.status = "issued"

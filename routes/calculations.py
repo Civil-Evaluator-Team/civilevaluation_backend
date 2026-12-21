@@ -10,6 +10,7 @@ from models.project import Project
 from models.property import Property
 from models.user import User
 from routes.auth import get_current_user
+from routes.properties import WRITE_ROLES
 from schemas.calculation import CalculationCreate, CalculationResponse
 from services.measurement_service import FORMULA_VERSION, calculate_measurement, result_unit_for
 
@@ -35,22 +36,26 @@ def list_calculations(organization_id: int, db: Session = Depends(get_db), curre
 
 @router.post("/organizations/{organization_id}/calculations", response_model=CalculationResponse, status_code=status.HTTP_201_CREATED)
 def save_calculation(organization_id: int, payload: CalculationCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    _membership(db, organization_id, current_user.id)
+    membership = _membership(db, organization_id, current_user.id)
+    if membership.role not in WRITE_ROLES:
+        raise HTTPException(status_code=403, detail="You do not have permission to save calculations")
+    project_id = payload.project_id
     if payload.project_id is not None:
         if db.query(Project).filter_by(id=payload.project_id, organization_id=organization_id).first() is None:
             raise HTTPException(status_code=404, detail="Project not found in this organization")
     if payload.property_id is not None:
-        property_query = db.query(Property).filter_by(id=payload.property_id, organization_id=organization_id)
-        if payload.project_id is not None:
-            property_query = property_query.filter_by(project_id=payload.project_id)
-        if property_query.first() is None:
+        property_record = db.query(Property).filter_by(id=payload.property_id, organization_id=organization_id).first()
+        if property_record is None:
             raise HTTPException(status_code=404, detail="Property not found in this organization or selected project")
+        if project_id is not None and property_record.project_id != project_id:
+            raise HTTPException(status_code=422, detail="Property does not belong to the selected project")
+        project_id = property_record.project_id
     try:
         result = calculate_measurement(payload.calculation_type, payload.dimensions, payload.dimension_unit)
     except (ValueError, InvalidOperation) as error:
         raise HTTPException(status_code=422, detail=str(error))
     record = Calculation(
-        organization_id=organization_id, project_id=payload.project_id, property_id=payload.property_id,
+        organization_id=organization_id, project_id=project_id, property_id=payload.property_id,
         title=payload.title.strip(), category=payload.category, calculation_type=payload.calculation_type,
         dimensions={key: str(value) for key, value in payload.dimensions.items()},
         dimension_unit=payload.dimension_unit, result=result,
@@ -71,6 +76,8 @@ def delete_calculation(organization_id: int, calculation_id: int, db: Session = 
     ).first()
     if membership is None:
         raise HTTPException(status_code=404, detail="Calculation not found")
+    if membership.role not in WRITE_ROLES:
+        raise HTTPException(status_code=403, detail="You do not have permission to delete calculations")
     record = db.query(Calculation).filter_by(
         id=calculation_id, organization_id=organization_id, created_by=current_user.id
     ).first()

@@ -6,7 +6,7 @@ Last reviewed: 2026-12-18
 
 | Work stream | Primary ownership | Status |
 |---|---|---|
-| ChatGPT One | Backend, PostgreSQL, Firebase Admin, API, backend tests | Tests pass; server running; credentials still need live verification |
+| ChatGPT One | Backend, SQLite, Firebase Admin, API, backend tests | SQLite configured; tests pass; Firebase credentials still need live verification |
 | ChatGPT Two | React frontend, Firebase Web, API client, UI, frontend tests | Production build passes; dev server running; Firebase config still missing |
 | Integration | Local startup, authenticated flow, cross-layer verification | Backend and frontend HTTP checks return 200; authenticated flow blocked on Firebase config |
 
@@ -16,7 +16,7 @@ Last reviewed: 2026-12-18
 
 - [x] Inspect backend structure and startup instructions.
 - [ ] Check configuration loading without printing secret values.
-- [ ] Check PostgreSQL connectivity and Alembic current/head revisions.
+- [x] Configure SQLite connectivity; legacy Alembic baseline still needs reconciliation before using migration upgrades on a fresh database.
 - [x] Run backend tests; 38 passed (one Starlette/httpx deprecation warning).
 - [x] Verify health endpoint and API startup; `GET /health` returned HTTP 200.
 - [ ] Update `CHATGPT_ONE.md` with changed files, commands, results, and blockers.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { User } from 'firebase/auth'
+import type { User } from '../lib/api'
+import { Button, Card, FormField } from './ui'
 import {
   addOrganizationMember,
   getOrganizationMembers,
@@ -89,7 +90,7 @@ export default function TeamMembersPanel({ user, organization }: Props) {
   if (!canManage) return null
 
   return (
-    <section className="projects-panel team-panel" id="team">
+    <Card className="projects-panel team-panel" id="team">
       <div className="section-heading project-heading">
         <div>
           <p className="eyebrow">ORGANIZATION ACCESS CONTROL</p>
@@ -102,11 +103,11 @@ export default function TeamMembersPanel({ user, organization }: Props) {
       {notice && <div className="alert success">{notice}</div>}
       {canManage && <form className="project-form" onSubmit={handleAdd}>
         <div className="form-row">
-          <label>Registered user email<input name="email" type="email" placeholder="engineer@company.com" required /></label>
-          <label>Organization role<select name="role" defaultValue="evaluator">{roles.filter((role) => role !== 'admin' || organization.role === 'owner').map((role) => <option key={role} value={role}>{role.replace('_', ' ')}</option>)}</select></label>
+          <FormField label="Registered user email" required><input name="email" type="email" placeholder="engineer@company.com" required /></FormField>
+          <FormField label="Organization role"><select name="role" defaultValue="evaluator">{roles.filter((role) => role !== 'admin' || organization.role === 'owner').map((role) => <option key={role} value={role}>{role.replace('_', ' ')}</option>)}</select></FormField>
         </div>
         <p className="dimension-caption">The person must first create and verify their Civil Evaluator account. Email invitations for people who have not registered will be added in a later workflow.</p>
-        <button className="primary-button" disabled={busy}>{busy ? 'Adding…' : 'Add team member'} <span>＋</span></button>
+        <Button disabled={busy} type="submit">{busy ? 'Adding…' : 'Add team member'} <span>＋</span></Button>
       </form>}
       {loading ? <div className="empty-projects"><strong>Loading team…</strong></div> :
         !members.length ? <div className="empty-projects"><strong>No team members found</strong></div> :
@@ -123,12 +124,12 @@ export default function TeamMembersPanel({ user, organization }: Props) {
                   <select aria-label={`Role for ${member.full_name}`} value={member.role} disabled={busy} onChange={(event) => handleRoleChange(member, event.target.value)}>
                     {roles.filter((role) => role !== 'admin' || organization.role === 'owner').map((role) => <option key={role} value={role}>{role.replace('_', ' ')}</option>)}
                   </select>
-                  <button className="text-button" disabled={busy} onClick={() => handleRemove(member)}>Remove</button>
+                  <Button variant="text" disabled={busy} onClick={() => handleRemove(member)}>Remove</Button>
                 </>
               ) : <span className="status-pill">{member.role}</span>}
             </article>
           ))}
         </div>}
-    </section>
+    </Card>
   )
 }

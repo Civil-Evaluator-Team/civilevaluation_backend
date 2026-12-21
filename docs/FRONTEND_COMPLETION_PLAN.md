@@ -32,7 +32,7 @@ Deliver a reliable, professional, organization-based civil engineering and prope
 | Area | Current state | Next action |
 |---|---|---|
 | Frontend runtime | Vite + vanilla JavaScript ES modules | Keep the current framework; do not introduce a React rewrite as part of this work. |
-| Backend | FastAPI + PostgreSQL + SQLAlchemy/Alembic | Preserve existing route, schema, service, and migration contracts. |
+| Backend | FastAPI + SQLite + SQLAlchemy | Preserve existing route, schema, service, and model contracts. |
 | Authentication | Firebase client flow is coded; Web App config is missing in this workspace | Configure `VITE_FIREBASE_*` locally and verify real sign-in/token exchange. |
 | Native frontend pages | Dashboard, Projects, Properties, Buildings, Floors; initial native API pages also exist for Measurements, Inspections, Documents, Valuations and Reports | Continue closing gaps, validate each form against schemas, and add detail/review/edit workflows where backend routes exist. |
 | Other pages | Remaining routes still load Stitch HTML references | Replace in dependency order with native, API-backed pages. |

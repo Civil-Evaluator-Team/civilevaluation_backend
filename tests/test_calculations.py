@@ -51,7 +51,7 @@ def test_prismoidal_calculation_is_saved_and_listed(calculation_context):
 
     assert saved.result == Decimal("60.000000")
     assert saved.result_unit == "m3"
-    assert saved.formula_version == "2.1"
+    assert saved.formula_version == "2.2"
     assert len(rows) == 1
     assert rows[0].title == "Foundation earthwork section"
 
@@ -95,3 +95,67 @@ def test_saved_calculation_is_private_to_its_creator(calculation_context):
         delete_calculation(organization.id, record.id, db, other_user)
 
     assert error.value.status_code == 404
+
+
+def test_beam_udl_moment_preview_uses_simply_supported_full_span_udl():
+    from services.measurement_service import calculate_measurement, result_unit_for
+
+    result = calculate_measurement("beam_udl_moment", {
+        "span_m": Decimal("6"), "udl_kn_per_m": Decimal("12")
+    }, "m")
+
+    assert result == Decimal("54.000000")
+    assert result_unit_for("beam_udl_moment", "m") == "kN·m"
+
+
+def test_structural_design_calculation_can_be_saved(calculation_context):
+    db, user, organization = calculation_context
+    saved = save_calculation(
+        organization.id,
+        CalculationCreate(
+            title="Preliminary beam moment",
+            category="design",
+            calculation_type="beam_udl_moment",
+            dimension_unit="m",
+            dimensions={"span_m": 6, "udl_kn_per_m": 12},
+        ),
+        db,
+        user,
+    )
+    assert saved.category == "design"
+    assert saved.result == Decimal("54.000000")
+    assert saved.result_unit == "kN·m"
+
+
+def test_column_axial_stress_returns_mpa():
+    from services.measurement_service import calculate_measurement, result_unit_for
+
+    result = calculate_measurement("column_axial_stress", {
+        "axial_load_kn": Decimal("1000"), "area_mm2": Decimal("250000")
+    }, "m")
+
+    assert result == Decimal("4.000000")
+    assert result_unit_for("column_axial_stress", "m") == "MPa"
+
+
+def test_structural_calculations_reject_zero_or_missing_inputs():
+    from services.measurement_service import calculate_measurement
+
+    with pytest.raises(ValueError, match="greater than zero"):
+        calculate_measurement("beam_udl_moment", {"span_m": Decimal("0"), "udl_kn_per_m": Decimal("5")}, "m")
+
+
+def test_beam_udl_shear_and_column_reinforcement_ratio():
+    from services.measurement_service import calculate_measurement, result_unit_for
+
+    shear = calculate_measurement("beam_udl_shear", {
+        "span_m": Decimal("6"), "udl_kn_per_m": Decimal("12")
+    }, "m")
+    ratio = calculate_measurement("column_reinforcement_ratio", {
+        "steel_area_mm2": Decimal("2000"), "gross_area_mm2": Decimal("400000")
+    }, "m")
+
+    assert shear == Decimal("36.000000")
+    assert result_unit_for("beam_udl_shear", "m") == "kN"
+    assert ratio == Decimal("0.500000")
+    assert result_unit_for("column_reinforcement_ratio", "m") == "%"

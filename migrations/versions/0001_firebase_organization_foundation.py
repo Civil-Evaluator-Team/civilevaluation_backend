@@ -3,7 +3,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "0001_firebase_org"
-down_revision = None
+down_revision = "0000_initial_users"
 branch_labels = None
 depends_on = None
 
@@ -11,11 +11,23 @@ depends_on = None
 def upgrade():
     op.add_column("users", sa.Column("firebase_uid", sa.String(length=128), nullable=True))
     op.create_index("ix_users_firebase_uid", "users", ["firebase_uid"], unique=True)
-    op.alter_column("users", "hashed_password", existing_type=sa.String(length=255), nullable=True)
+    # SQLite cannot ALTER COLUMN directly; batch mode rebuilds the table safely.
+    with op.batch_alter_table("users") as batch_op:
+        batch_op.alter_column("hashed_password", existing_type=sa.String(length=255), nullable=True)
+        batch_op.alter_column(
+            "created_at",
+            existing_type=sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=True,
+        )
+        # SQLite rejects ADD COLUMN with a non-constant CURRENT_TIMESTAMP
+        # default; batch mode rebuilds the table and applies it safely.
+        batch_op.add_column(
+            sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=True)
+        )
     op.add_column("users", sa.Column("phone", sa.String(length=40), nullable=True))
     op.add_column("users", sa.Column("photo_url", sa.String(length=2048), nullable=True))
-    op.add_column("users", sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False))
-    op.add_column("users", sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column("users", sa.Column("is_active", sa.Boolean(), server_default="true", nullable=False))
     op.create_table(
         "organizations",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -27,7 +39,7 @@ def upgrade():
         sa.Column("address", sa.String(length=500), nullable=True),
         sa.Column("status", sa.String(length=30), server_default="active", nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=True),
     )
     op.create_index("ix_organizations_id", "organizations", ["id"])
     op.create_table(
@@ -52,10 +64,17 @@ def downgrade():
     op.drop_table("organization_members")
     op.drop_index("ix_organizations_id", table_name="organizations")
     op.drop_table("organizations")
-    op.drop_column("users", "updated_at")
-    op.drop_column("users", "is_active")
-    op.drop_column("users", "photo_url")
-    op.drop_column("users", "phone")
-    op.alter_column("users", "hashed_password", existing_type=sa.String(length=255), nullable=False)
+    with op.batch_alter_table("users") as batch_op:
+        batch_op.drop_column("updated_at")
+        batch_op.drop_column("is_active")
+        batch_op.drop_column("photo_url")
+        batch_op.drop_column("phone")
+        batch_op.alter_column("hashed_password", existing_type=sa.String(length=255), nullable=False)
+        batch_op.alter_column(
+            "created_at",
+            existing_type=sa.DateTime(timezone=True),
+            server_default=None,
+            nullable=True,
+        )
     op.drop_index("ix_users_firebase_uid", table_name="users")
     op.drop_column("users", "firebase_uid")

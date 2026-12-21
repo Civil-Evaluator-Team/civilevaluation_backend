@@ -9,8 +9,8 @@ from sqlalchemy.pool import StaticPool
 
 from database.connection import Base
 from models import Building, BuildingFloor, Organization, OrganizationMember, Project, Property, Sale, User
-from routes.valuations import create_sale, create_valuation
-from schemas.valuation import SaleCreate, ValuationCreate
+from routes.valuations import create_cost, create_sale, create_valuation
+from schemas.valuation import CostCreate, SaleCreate, ValuationCreate
 
 
 @pytest.fixture
@@ -94,3 +94,27 @@ def test_sale_profit_loss_is_calculated(valuation_context):
         user,
     )
     assert sale.profit_loss == Decimal("1400000.00")
+
+
+def test_cost_linked_to_property_infers_project(valuation_context):
+    db, user, organization, property_record = valuation_context
+    cost = create_cost(
+        organization.id,
+        CostCreate(property_id=property_record.id, category="Materials", amount=Decimal("2500"), cost_date=date(2026, 12, 16)),
+        db, user,
+    )
+    assert cost.project_id == property_record.project_id
+
+
+def test_cost_rejects_property_and_project_mismatch(valuation_context):
+    db, user, organization, property_record = valuation_context
+    other_project = Project(organization_id=organization.id, name="Other project", created_by=user.id)
+    db.add(other_project)
+    db.commit()
+    with pytest.raises(HTTPException) as error:
+        create_cost(
+            organization.id,
+            CostCreate(project_id=other_project.id, property_id=property_record.id, category="Materials", amount=Decimal("2500"), cost_date=date(2026, 12, 16)),
+            db, user,
+        )
+    assert error.value.status_code == 422

@@ -6,17 +6,14 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from database.connection import Base
-from models.user import User
+from models import User, Organization, OrganizationMember, Project, ProjectMember, Property, PropertyLocation, Building, BuildingFloor, Measurement, Calculation, RateAnalysis, Inspection, Observation, Document, ValuationRecord, ValuationItem, CostRecord, Sale, Report, ReportTemplate  # noqa: F401
 from routes import auth as auth_routes
+from schemas.auth import SignupRequest, LoginRequest
 
 
 @pytest.fixture
 def db_session():
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(bind=engine)()
     try:
@@ -27,72 +24,53 @@ def db_session():
         engine.dispose()
 
 
-def test_firebase_token_creates_local_user(monkeypatch, db_session):
-    monkeypatch.setattr(
-        auth_routes,
-        "verify_firebase_id_token",
-        lambda token: {
-            "uid": "firebase-user-123",
-            "email": "ENGINEER@example.com",
-            "email_verified": True,
-            "name": "Test Engineer",
-        },
+def test_signup_creates_local_user_and_organization(db_session):
+    result = auth_routes.signup(
+        SignupRequest(full_name="Test Engineer", email="ENGINEER@example.com", password="safe-password-123", organization_name="Test Engineering"),
+        db_session,
     )
-    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="test-token")
+    user = db_session.query(User).filter_by(email="engineer@example.com").one()
+    organization = db_session.query(Organization).filter_by(name="Test Engineering").one()
+    membership = db_session.query(OrganizationMember).filter_by(user_id=user.id, organization_id=organization.id).one()
 
-    user = auth_routes.get_current_user(credentials=credentials, db=db_session)
-
-    assert user.firebase_uid == "firebase-user-123"
-    assert user.email == "engineer@example.com"
+    assert result["access_token"]
     assert user.full_name == "Test Engineer"
-    assert user.hashed_password is None
+    assert user.hashed_password != "safe-password-123"
+    assert user.hashed_password.startswith("scrypt$")
+    assert membership.role == "owner"
 
 
-def test_unverified_firebase_email_is_rejected(monkeypatch, db_session):
-    monkeypatch.setattr(
-        auth_routes,
-        "verify_firebase_id_token",
-        lambda token: {"uid": "firebase-user-456", "email": "pending@example.com", "email_verified": False},
+def test_login_issues_token_and_password_is_verified(db_session):
+    auth_routes.signup(
+        SignupRequest(full_name="Test Engineer", email="engineer@example.com", password="safe-password-123", organization_name="Test Engineering"),
+        db_session,
     )
-    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="test-token")
+    result = auth_routes.login(LoginRequest(email="ENGINEER@example.com", password="safe-password-123"), db_session)
+    assert result["access_token"]
+    assert result["organization"]["name"] == "Test Engineering"
 
+
+def test_login_rejects_wrong_password(db_session):
+    auth_routes.signup(
+        SignupRequest(full_name="Test Engineer", email="engineer@example.com", password="safe-password-123", organization_name="Test Engineering"),
+        db_session,
+    )
     with pytest.raises(HTTPException) as error:
-        auth_routes.get_current_user(credentials=credentials, db=db_session)
-
-    assert error.value.status_code == 403
-    assert db_session.query(User).count() == 0
+        auth_routes.login(LoginRequest(email="engineer@example.com", password="incorrect"), db_session)
+    assert error.value.status_code == 401
 
 
-def test_verified_firebase_email_links_existing_profile(monkeypatch, db_session):
-    legacy_user = User(
-        full_name="Existing Engineer",
-        email="legacy@example.com",
-        hashed_password="legacy-hash",
+def test_local_bearer_token_resolves_user(db_session):
+    result = auth_routes.signup(
+        SignupRequest(full_name="Test Engineer", email="engineer@example.com", password="safe-password-123", organization_name="Test Engineering"),
+        db_session,
     )
-    db_session.add(legacy_user)
-    db_session.commit()
-    legacy_id = legacy_user.id
-    monkeypatch.setattr(
-        auth_routes,
-        "verify_firebase_id_token",
-        lambda token: {
-            "uid": "firebase-legacy-uid",
-            "email": "legacy@example.com",
-            "email_verified": True,
-            "name": "Existing Engineer",
-        },
-    )
-    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="test-token")
-
-    linked_user = auth_routes.get_current_user(credentials=credentials, db=db_session)
-
-    assert linked_user.id == legacy_id
-    assert linked_user.firebase_uid == "firebase-legacy-uid"
-    assert db_session.query(User).count() == 1
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=result["access_token"])
+    user = auth_routes.get_current_user(credentials=credentials, db=db_session)
+    assert user.email == "engineer@example.com"
 
 
 def test_missing_bearer_token_is_rejected(db_session):
     with pytest.raises(HTTPException) as error:
         auth_routes.get_current_user(credentials=None, db=db_session)
-
     assert error.value.status_code == 401

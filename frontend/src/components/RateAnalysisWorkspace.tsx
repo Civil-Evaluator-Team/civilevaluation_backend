@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import type { User } from 'firebase/auth'
+import type { User } from '../lib/api'
 import {
   createRateAnalysis, deleteRateAnalysis, getRateAnalyses, previewRateAnalysis,
   type Organization, type Project, type RateAnalysis, type RateAnalysisInput,
   type RateAnalysisPreview, type RateResource,
 } from '../lib/api'
 import './RateAnalysisWorkspace.css'
+import { Button, Card, DataTable } from './ui'
 
 const blankResource = (): RateResource => ({
   resource_type: 'material', description: '', unit: 'unit', consumption: '1', rate: '0', wastage_percent: '0',
@@ -104,13 +105,13 @@ export default function RateAnalysisWorkspace({ user, organization, projects }: 
       <p className="rate-method-note">Wastage increases resource consumption. Overhead is applied to direct cost, profit to the cost including overhead, and tax to the subtotal including profit.</p>
       <div className="form-row rate-percentages"><label>Overhead (%)<input type="number" min="0" max="100" step="0.01" value={overhead} onChange={(e) => {setOverhead(e.target.value);invalidatePreview()}}/></label><label>Profit (%)<input type="number" min="0" max="100" step="0.01" value={profit} onChange={(e) => {setProfit(e.target.value);invalidatePreview()}}/></label><label>Tax / VAT (%)<input type="number" min="0" max="100" step="0.01" value={tax} onChange={(e) => {setTax(e.target.value);invalidatePreview()}}/></label></div>
       <label>Notes (optional)<textarea rows={2} value={notes} onChange={(e) => {setNotes(e.target.value);invalidatePreview()}} placeholder="Source of rates, district, fiscal year, specification…"/></label>
-      <button className="primary-button" disabled={busy}>{busy ? 'Calculating…' : 'Calculate unit rate'} <span>→</span></button>
+      <Button type="submit" disabled={busy}>{busy ? 'Calculating…' : 'Calculate unit rate'} <span>→</span></Button>
     </form>
-    {preview && <article className="rate-result"><div className="rate-result-head"><div><span className="eyebrow">CALCULATED UNIT RATE · V{preview.formula_version}</span><h3>{previewInput?.title}</h3></div><strong>{money(preview.total_rate,currency)} <small>/ {unit}</small></strong></div>
-      <div className="rate-breakdown">{[['Direct resource cost',preview.direct_cost],['Overhead',preview.overhead_amount],['Profit',preview.profit_amount],['Tax / VAT',preview.tax_amount]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{money(String(value),currency)}</strong></div>)}</div>
+    {preview && <Card className="rate-result"><div className="rate-result-head"><div><span className="eyebrow">CALCULATED UNIT RATE · V{preview.formula_version}</span><h3>{previewInput?.title}</h3></div><strong>{money(preview.total_rate,currency)} <small>/ {unit}</small></strong></div>
+      <DataTable columns={[{key:'label',label:'Cost component'},{key:'amount',label:'Amount',align:'right'}]} rows={[{id:'direct',label:'Direct resource cost',amount:money(preview.direct_cost,currency)},{id:'overhead',label:'Overhead',amount:money(preview.overhead_amount,currency)},{id:'profit',label:'Profit',amount:money(preview.profit_amount,currency)},{id:'tax',label:'Tax / VAT',amount:money(preview.tax_amount,currency)}]} caption="Unit rate breakdown"/>
       <div className="rate-resource-preview">{preview.resources.map((resource,index) => <div key={index}><span>{resource.description} · {resource.effective_consumption} {resource.unit}</span><strong>{money(resource.amount || '0',currency)}</strong></div>)}</div>
-      <button type="button" className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save unit rate'} <span>→</span></button>
-    </article>}
+      <Button type="button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save unit rate'} <span>→</span></Button>
+    </Card>}
     <div className="calculation-history"><div className="calculation-history-head"><div><h3>Saved rate analysis</h3><p>Saved unit rates are private to the creator within this organization.</p></div><span>{records.length} records</span></div>
       {!records.length ? <div className="empty-projects"><span>▤</span><strong>No rate analyses yet</strong><p>Add resource lines and calculate your first unit rate.</p></div> : <div className="calculation-record-list">{records.map((record) => <article className="calculation-record" key={record.id}><div className="project-avatar">▤</div><div className="project-main"><strong>{record.title}</strong><small>{record.item_description} · {record.resources.length} resources · {new Date(record.created_at).toLocaleDateString()}</small></div><div className="calculation-record-value">{money(record.total_rate,record.currency)} <small>/ {record.unit}</small></div><button type="button" className="text-button" disabled={busy} onClick={() => remove(record)}>Delete</button></article>)}</div>}
     </div>

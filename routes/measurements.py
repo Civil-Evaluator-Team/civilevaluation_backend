@@ -81,7 +81,16 @@ def create_measurement(organization_id: int, payload: MeasurementCreate, db: Ses
         raise HTTPException(status_code=422, detail=str(error))
     result_unit = result_unit_for(payload.calculation_type, dimension_unit)
     requested_unit = normalize_unit(payload.unit)
-    if payload.calculation_type == "brick_count":
+    fixed_result_units = {
+        "beam_udl_moment": "kN·m",
+        "column_axial_stress": "MPa",
+        "beam_udl_shear": "kN",
+        "column_reinforcement_ratio": "%",
+    }
+    if payload.calculation_type in fixed_result_units:
+        if payload.unit != fixed_result_units[payload.calculation_type]:
+            raise HTTPException(status_code=422, detail=f"{payload.calculation_type} result unit must be {fixed_result_units[payload.calculation_type]}")
+    elif payload.calculation_type == "brick_count":
         if requested_unit not in {"pcs", "piece", "pieces", "no", "nos"}:
             raise HTTPException(status_code=422, detail="Brick count must use pcs as its result unit")
     elif payload.calculation_type == "paint_litres":

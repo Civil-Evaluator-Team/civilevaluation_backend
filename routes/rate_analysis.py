@@ -9,6 +9,7 @@ from models.project import Project
 from models.rate_analysis import RateAnalysis
 from models.user import User
 from routes.auth import get_current_user
+from routes.properties import WRITE_ROLES
 from schemas.rate_analysis import RateAnalysisCreate, RateAnalysisResponse
 from services.rate_analysis_service import calculate_unit_rate
 
@@ -45,7 +46,9 @@ def list_rate_analyses(organization_id: int, db: Session = Depends(get_db), curr
 
 @router.post("/organizations/{organization_id}/rate-analyses", response_model=RateAnalysisResponse, status_code=status.HTTP_201_CREATED)
 def create_rate_analysis(organization_id: int, payload: RateAnalysisCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    _membership(db, organization_id, current_user.id)
+    membership = _membership(db, organization_id, current_user.id)
+    if membership.role not in WRITE_ROLES:
+        raise HTTPException(status_code=403, detail="You do not have permission to save rate analyses")
     if payload.project_id is not None and db.query(Project).filter_by(
         id=payload.project_id, organization_id=organization_id
     ).first() is None:
@@ -75,7 +78,9 @@ def create_rate_analysis(organization_id: int, payload: RateAnalysisCreate, db: 
 
 @router.delete("/organizations/{organization_id}/rate-analyses/{rate_analysis_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_rate_analysis(organization_id: int, rate_analysis_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    _membership(db, organization_id, current_user.id)
+    membership = _membership(db, organization_id, current_user.id)
+    if membership.role not in WRITE_ROLES:
+        raise HTTPException(status_code=403, detail="You do not have permission to delete rate analyses")
     record = db.query(RateAnalysis).filter_by(
         id=rate_analysis_id, organization_id=organization_id, created_by=current_user.id
     ).first()

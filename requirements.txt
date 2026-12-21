@@ -7,7 +7,5 @@ pydantic[email]
 python-dotenv
 pytest
 httpx
-psycopg[binary]
-firebase-admin
 python-multipart
 reportlab

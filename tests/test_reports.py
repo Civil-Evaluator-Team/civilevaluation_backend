@@ -5,9 +5,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from database.connection import Base
-from models import Organization, OrganizationMember, Project, Property, User
-from routes.reports import create_report, list_reports, update_report
+from models import Organization, OrganizationMember, Project, Property, ReportTemplate, User
+from routes.reports import create_report, generate_report, issue_report, list_reports, update_report
 from schemas.report import ReportCreate, ReportUpdate
+from services import local_storage
 
 
 @pytest.fixture
@@ -79,6 +80,49 @@ def test_owner_can_edit_draft_report_number(report_context):
     assert updated.status == "draft"
 
 
+def test_editing_generated_report_removes_superseded_pdf(report_context, tmp_path, monkeypatch):
+    db, owner, _, organization, property_record = report_context
+    monkeypatch.setattr(local_storage, "STORAGE_ROOT", tmp_path)
+    report = create_report(organization.id, ReportCreate(property_id=property_record.id), db, owner)
+    report.storage_key = f"organizations/{organization.id}/reports/old_v1.pdf"
+    local_storage.save_file(report.storage_key, b"old report pdf")
+    db.commit()
+
+    updated = update_report(report.id, ReportUpdate(report_number="CE-REVISED-003"), db, owner)
+
+    assert updated.storage_key is None
+    assert not (tmp_path / f"organizations/{organization.id}/reports/old_v1.pdf").exists()
+
+
+def test_failed_report_database_commit_removes_new_pdf(report_context, tmp_path, monkeypatch):
+    db, owner, _, organization, property_record = report_context
+    monkeypatch.setattr(local_storage, "STORAGE_ROOT", tmp_path)
+    report = create_report(organization.id, ReportCreate(property_id=property_record.id), db, owner)
+
+    def fail_commit():
+        raise RuntimeError("simulated database failure")
+
+    monkeypatch.setattr(db, "commit", fail_commit)
+    with pytest.raises(HTTPException) as error:
+        generate_report(report.id, db, owner)
+
+    assert error.value.status_code == 500
+    assert not list(tmp_path.rglob("*.pdf"))
+
+
+def test_issued_report_cannot_be_issued_twice(report_context):
+    db, owner, _, organization, property_record = report_context
+    report = create_report(organization.id, ReportCreate(property_id=property_record.id), db, owner)
+    report.storage_key = "organizations/1/reports/issued.pdf"
+    report.status = "issued"
+    db.commit()
+
+    with pytest.raises(HTTPException) as error:
+        issue_report(report.id, db, owner)
+
+    assert error.value.status_code == 409
+
+
 def test_issued_report_cannot_be_edited(report_context):
     db, owner, _, organization, property_record = report_context
     report = create_report(organization.id, ReportCreate(property_id=property_record.id), db, owner)
@@ -89,3 +133,15 @@ def test_issued_report_cannot_be_edited(report_context):
         update_report(report.id, ReportUpdate(report_number="CE-LOCKED"), db, owner)
 
     assert error.value.status_code == 409
+
+
+def test_report_rejects_template_from_another_organization(report_context):
+    db, owner, _, organization, property_record = report_context
+    other_template = ReportTemplate(organization_id=9999, name="Private template", is_active=True, configuration={})
+    db.add(other_template)
+    db.commit()
+    with pytest.raises(HTTPException) as error:
+        create_report(
+            organization.id, ReportCreate(property_id=property_record.id, template_id=other_template.id), db, owner
+        )
+    assert error.value.status_code == 404

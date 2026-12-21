@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -50,7 +51,21 @@ def test_preview_returns_formula_and_units(measurement_context):
     assert response.result == Decimal("7.200000")
     assert response.result_unit == "m3"
     assert "depth" in response.formula
-    assert response.formula_version == "2.1"
+    assert response.formula_version == "2.2"
+
+
+def test_structural_design_preview_returns_preliminary_beam_moment(measurement_context):
+    _, user, _, _, _ = measurement_context
+    response = calculate_measurement_preview(
+        MeasurementCalculateRequest(
+            calculation_type="beam_udl_moment", dimension_unit="m",
+            dimensions={"span_m": 6, "udl_kn_per_m": 12},
+        ), user,
+    )
+    assert response.result == Decimal("54.000000")
+    assert response.result_unit == "kN·m"
+    assert "simply supported" in response.formula
+    assert any("does not check" in item for item in response.assumptions)
     assert response.assumptions
 
 
@@ -67,7 +82,7 @@ def test_prismoidal_preview_exposes_volume_formula_and_unit(measurement_context)
     assert response.result == Decimal("60.000000")
     assert response.result_unit == "m3"
     assert "4" in response.formula
-    assert response.formula_version == "2.1"
+    assert response.formula_version == "2.2"
 
 
 def test_unit_conversion_endpoint_supports_nepal_land_units(measurement_context):
@@ -109,3 +124,31 @@ def test_saved_measurement_converts_output_and_persists_input_unit(measurement_c
     )
     assert response.formula
     assert response.assumptions
+
+
+def test_saved_structural_measurement_keeps_its_fixed_engineering_unit(measurement_context):
+    db, user, organization, project, property_record = measurement_context
+    record = create_measurement(
+        organization.id,
+        MeasurementCreate(
+            project_id=project.id, property_id=property_record.id, title="Beam moment",
+            calculation_type="beam_udl_moment", dimensions={"span_m": 6, "udl_kn_per_m": 12},
+            dimension_unit="m", unit="kN·m",
+        ), db, user,
+    )
+    assert record.result == Decimal("54.000000")
+    assert record.unit == "kN·m"
+
+
+def test_saved_structural_measurement_rejects_incompatible_result_unit(measurement_context):
+    db, user, organization, project, property_record = measurement_context
+    with pytest.raises(HTTPException) as error:
+        create_measurement(
+            organization.id,
+            MeasurementCreate(
+                project_id=project.id, property_id=property_record.id, title="Beam moment",
+                calculation_type="beam_udl_moment", dimensions={"span_m": 6, "udl_kn_per_m": 12},
+                dimension_unit="m", unit="m3",
+            ), db, user,
+        )
+    assert error.value.status_code == 422

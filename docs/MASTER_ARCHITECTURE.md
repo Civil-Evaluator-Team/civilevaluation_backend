@@ -8,12 +8,12 @@ Civil Evaluator is a web-first, organization-based civil engineering, property e
 - Planned future client: Flutter mobile application using the same REST API
 - Identity provider: Firebase Authentication
 - Backend: FastAPI (Python)
-- Primary database: PostgreSQL
+- Primary local-development database: SQLite (Python built-in) via SQLAlchemy
 - ORM: SQLAlchemy
 - Schema migrations: Alembic
-- File storage: private object storage (Firebase Storage or an S3-compatible provider), with metadata in PostgreSQL
+- File storage: private object storage (Firebase Storage or an S3-compatible provider), with metadata in SQLite
 - API contract: REST/JSON, documented through OpenAPI/Swagger
-- Deployment: HTTPS reverse proxy, separate frontend/backend environments, managed PostgreSQL and private file storage
+- Deployment: HTTPS reverse proxy, separate frontend/backend environments, backed-up SQLite database file and private file storage
 
 The backend is authoritative for business data, permissions, calculations, and report records. Firebase is authoritative for user credentials and identity verification.
 
@@ -23,9 +23,9 @@ The backend is authoritative for business data, permissions, calculations, and r
 2. The web application obtains a short-lived Firebase ID token.
 3. The web application sends the token as `Authorization: Bearer <ID_TOKEN>` to FastAPI.
 4. FastAPI verifies the token with Firebase Admin SDK and obtains the stable Firebase UID and verified identity claims.
-5. FastAPI resolves the local user and active organization membership from PostgreSQL.
+5. FastAPI resolves the local user and active organization membership from SQLite.
 6. Every organization-scoped API checks membership, role, and resource-level permission before reading or changing data.
-7. Files are uploaded to private object storage using controlled upload/download authorization. PostgreSQL stores metadata, ownership, and access scope.
+7. Files are uploaded to private object storage using controlled upload/download authorization. SQLite stores metadata, ownership, and access scope.
 8. Audit events are recorded for sensitive actions.
 
 Never put Firebase Admin service-account private keys in Flutter, source control, or client configuration. The Firebase Web API key is client configuration, not an Admin credential. Keep server secrets in environment/secret management.
@@ -56,7 +56,7 @@ Rules:
 - Project membership can further restrict access within an organization.
 - Organization A must never read or mutate Organization B's records.
 - Never trust an organization ID supplied by the browser without checking membership and resource ownership.
-- Consider PostgreSQL row-level security as an additional defense after application-level authorization is established and tested.
+- Enforce tenant isolation in application queries and database constraints; SQLite does not provide PostgreSQL row-level security.
 
 ## 4. Roles and authorization
 
@@ -254,7 +254,7 @@ Use feature-first separation, typed API models, repository/service boundaries, c
 - Use HTTPS, secure cookies only if cookie sessions are introduced, rate limits on sensitive endpoints, and safe upload validation.
 - Use private storage and short-lived signed URLs where appropriate.
 - Record security-relevant audit events without storing passwords, tokens, or private keys.
-- Back up PostgreSQL and files; test restoration.
+- Back up the SQLite database file and private files; test restoration.
 - Add unit, integration, authorization, tenant-isolation, and end-to-end tests.
 - Keep development, staging, and production Firebase/database projects separate.
 

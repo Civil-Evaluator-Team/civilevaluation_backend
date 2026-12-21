@@ -8,7 +8,7 @@ Make the existing Civil Evaluator workspace run reliably while preserving its ar
 
 ## ChatGPT One — Backend & Infrastructure
 
-- Inspect the existing FastAPI backend, PostgreSQL models/migrations, Firebase Admin integration, configuration, and API routes.
+- Inspect the existing FastAPI backend, SQLite models/configuration, Firebase Admin integration, and API routes.
 - Fix backend startup, configuration validation, database connectivity/migrations, API errors, and backend tests.
 - Never expose, copy, or commit `.env`, service-account JSON, tokens, passwords, or other secrets.
 - Use Alembic for schema changes; back up before any risky database operation.
@@ -28,7 +28,7 @@ Make the existing Civil Evaluator workspace run reliably while preserving its ar
 3. Preserve the current Git branch and all existing user changes. Do not reset, clean, force-push, or overwrite user data.
 4. Keep frontend and backend configuration separate. Use local secret files only; commit safe `.env.example` templates, never real credentials.
 5. Each stream must run its relevant tests and report exact commands and outcomes.
-6. The integration owner verifies the complete flow: frontend -> Firebase sign-in -> FastAPI token verification -> organization/dashboard APIs -> PostgreSQL.
+6. The integration owner verifies the complete flow: frontend -> Firebase sign-in -> FastAPI token verification -> organization/dashboard APIs -> SQLite.
 7. Do not claim the app is fully running until startup checks and the available end-to-end checks pass. Clearly list any missing credentials or external setup.
 
 ## Current known blockers

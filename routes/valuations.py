@@ -103,11 +103,20 @@ def create_cost(organization_id: int, payload: CostCreate, db: Session = Depends
     membership = _member(db, organization_id, current_user.id)
     if membership.role not in WRITE_ROLES:
         raise HTTPException(status_code=403, detail="You do not have permission to record costs")
-    if payload.property_id is not None and db.query(Property).filter_by(id=payload.property_id, organization_id=organization_id).first() is None:
-        raise HTTPException(status_code=404, detail="Property not found")
+    property_record = None
+    if payload.property_id is not None:
+        property_record = db.query(Property).filter_by(id=payload.property_id, organization_id=organization_id).first()
+        if property_record is None:
+            raise HTTPException(status_code=404, detail="Property not found")
     if payload.project_id is not None and db.query(Project).filter_by(id=payload.project_id, organization_id=organization_id).first() is None:
         raise HTTPException(status_code=404, detail="Project not found")
-    cost = CostRecord(organization_id=organization_id, recorded_by=current_user.id, **payload.model_dump())
+    project_id = payload.project_id
+    if property_record is not None:
+        if project_id is not None and property_record.project_id != project_id:
+            raise HTTPException(status_code=422, detail="Property does not belong to the selected project")
+        project_id = property_record.project_id
+    cost_data = payload.model_dump(exclude={"project_id"})
+    cost = CostRecord(organization_id=organization_id, project_id=project_id, recorded_by=current_user.id, **cost_data)
     db.add(cost)
     db.commit()
     db.refresh(cost)

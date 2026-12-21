@@ -1,74 +1,35 @@
-# Firebase setup for Civil Evaluator
+# Local-only testing setup
 
-The application code is integrated, but it needs configuration from the Firebase project that owns your users.
+Firebase Authentication and Firebase Storage are intentionally disabled for the current testing phase.
 
-## A. Firebase Console setup
+## Authentication
 
-1. Open Firebase Console and select the Civil Evaluator Firebase project (or create one).
-2. Open **Build → Authentication → Sign-in method**.
-3. Enable **Email/Password**. Keep email verification enabled in the application flow.
-4. Open **Project settings → General → Your apps** and register a **Web app** if one is not already registered.
-5. Copy the Web App configuration values: `apiKey`, `authDomain`, `projectId`, and `appId`.
-6. In **Authentication → Settings → Authorized domains**, ensure `localhost` and the production web domain are present.
+- Signup: full name, email, password, and organization name.
+- Login: email and password only.
+- FastAPI verifies local credentials and issues a signed bearer token.
+- Passwords are stored as scrypt hashes in SQLite; plain-text passwords are never stored.
+- Set `LOCAL_AUTH_SECRET` in the backend `.env` to a long random value. If it is absent, the backend uses `SECRET_KEY` as a local fallback.
 
-## B. Configure the React web app
+## Data and files
 
-From the repository root, copy the example file:
+- SQLite database: `database/civil_evaluator.db`
+- Uploaded documents and generated reports: `local_storage/`
+- Both remain on the local machine and are excluded from Git.
 
-```powershell
-Copy-Item frontend/.env.example frontend/.env
+## Run locally
+
+Backend, from the repository root:
+
+```bash
+.venv/bin/uvicorn main:app --reload --port 8001
 ```
 
-Edit `frontend/.env` and fill these values from the Firebase Web App config:
+Frontend, from `frontend/`:
 
-```dotenv
-VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
-VITE_FIREBASE_API_KEY=your-api-key
-VITE_FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_APP_ID=your-app-id
+```bash
+VITE_API_BASE_URL=http://127.0.0.1:8001/api/v1 npm run dev -- --port 5175
 ```
 
-These are Firebase web-client configuration values. The API key is not an Admin SDK credential. Keep Firebase Authentication authorized domains and API restrictions configured appropriately for production.
+Open `http://127.0.0.1:5175`.
 
-## C. Configure the FastAPI Admin SDK
-
-1. In Firebase Console open **Project settings → Service accounts**.
-2. Generate a new private key for the Firebase Admin SDK.
-3. Save the downloaded JSON file locally as `secrets/firebase-service-account.json` inside the backend repository. The `secrets/` directory is git-ignored.
-4. Enable Firebase Storage for the project and copy the bucket name from the Storage page.
-5. Grant the service account permission to create, read, and delete objects in that bucket (least privilege; for development, Storage Object Admin scoped to the bucket).
-6. Add these settings to the backend `.env` file:
-
-```dotenv
-FIREBASE_SERVICE_ACCOUNT_PATH=./secrets/firebase-service-account.json
-FIREBASE_STORAGE_BUCKET=your-project-id.firebasestorage.app
-FRONTEND_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
-```
-
-Never paste the service-account JSON into chat, commit it, or place it in `frontend/`.
-
-## D. Start and verify locally
-
-Terminal 1 — backend, from repository root:
-
-```powershell
-.venv-1\Scripts\Activate.ps1
-uvicorn main:app --reload
-```
-
-Terminal 2 — web app:
-
-```powershell
-cd frontend
-npm run dev
-```
-
-Open `http://localhost:5173`. Register an account, verify the email from the Firebase email, return to the app, then create the organization. The browser sends Firebase ID tokens to FastAPI; the Admin SDK verifies them before PostgreSQL profile synchronization.
-
-## E. Required secrets and environment separation
-
-- `frontend/.env`: Firebase web app config and API base URL only.
-- backend `.env`: database URL, Admin SDK credential path, allowed frontend origins.
-- `secrets/firebase-service-account.json`: private Admin SDK credential; never commit or share.
-- Use separate Firebase projects and databases for development, staging, and production.
+This local authentication implementation is for development/testing only. Before exposing the application to a network or deploying it, configure a production-grade secret, HTTPS, secure session handling, backups, and account recovery.

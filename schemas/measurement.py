@@ -7,7 +7,8 @@ CALCULATION_TYPES = (
     "length|rectangle_area|triangle_area|heron_triangle_area|circle_area|trapezoid_area|"
     "rectangular_volume|excavation_volume|concrete_volume|average_end_area_volume|prismoidal_volume|"
     "rectangle_perimeter|circle_circumference|"
-    "wall_area|plaster_area|brickwork_volume|brick_count|steel_bar_weight|paint_litres"
+    "wall_area|plaster_area|brickwork_volume|brick_count|steel_bar_weight|paint_litres|"
+    "beam_udl_moment|column_axial_stress|beam_udl_shear|column_reinforcement_ratio"
 )
 
 
@@ -25,7 +26,7 @@ class MeasurementCalculationResponse(BaseModel):
     result_unit: str
     formula: str
     assumptions: list[str]
-    formula_version: str = "2.1"
+    formula_version: str = "2.2"
 
 
 class MeasurementConvertRequest(BaseModel):

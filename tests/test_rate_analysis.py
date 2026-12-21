@@ -127,3 +127,18 @@ def test_rate_analysis_delete_is_scoped_to_creator(rate_context):
 
     delete_rate_analysis(organization.id, saved.id, db, user)
     assert list_rate_analyses(organization.id, db, user) == []
+
+
+def test_viewer_cannot_create_rate_analysis(rate_context):
+    db, _user, organization = rate_context
+    viewer = User(firebase_uid="rate-viewer", full_name="Viewer", email="viewer-rate@example.com")
+    db.add(viewer)
+    db.flush()
+    db.add(OrganizationMember(organization_id=organization.id, user_id=viewer.id, role="viewer", status="active"))
+    db.commit()
+    payload = RateAnalysisCreate(
+        title="Viewer rate", item_description="Viewer must not save this", unit="m2", resources=sample_resources()
+    )
+    with pytest.raises(HTTPException) as error:
+        create_rate_analysis(organization.id, payload, db, viewer)
+    assert error.value.status_code == 403

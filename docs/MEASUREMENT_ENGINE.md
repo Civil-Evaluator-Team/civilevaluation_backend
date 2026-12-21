@@ -1,6 +1,6 @@
 # Measurement and calculation engine
 
-**Engine version:** 2.0
+**Engine version:** 2.2
 
 The measurement engine uses decimal arithmetic and explicit units. It is a quantity-calculation aid, not a substitute for a licensed engineer's design, site verification, or a jurisdiction-specific bill-of-quantities measurement specification.
 
@@ -25,6 +25,18 @@ The measurement engine uses decimal arithmetic and explicit units. It is a quant
 | brick_count | net wall area ÷ brick module face area, plus waste | pieces |
 | steel_bar_weight | d²/162 × bar length × quantity | kg |
 | paint_litres | area ÷ coverage × coats × (1+waste) | litres |
+| beam_udl_moment | wL² ÷ 8 | kN·m |
+| column_axial_stress | P ÷ A | MPa |
+| beam_udl_shear | wL ÷ 2 | kN |
+| column_reinforcement_ratio | As ÷ Ag × 100 | % |
+
+### Preliminary structural-analysis tools
+
+- `beam_udl_moment` requires `span_m` in metres and `udl_kn_per_m` in kN/m. It calculates the maximum positive bending moment for an ideal simply supported beam under a constant uniformly distributed load across the full span.
+- `column_axial_stress` requires `axial_load_kn` in kN and `area_mm2` in mm². It calculates average concentric axial stress in MPa.
+- `beam_udl_shear` uses the same explicit units as `beam_udl_moment` and returns the maximum absolute shear/support reaction for the stated ideal beam model.
+- `column_reinforcement_ratio` requires total longitudinal steel area `steel_area_mm2` and gross section area `gross_area_mm2`; it returns a percentage only and does not check code limits or detailing.
+- These are transparent preliminary analysis calculations, not member design checks. They do not perform code-based load combinations, strength design, serviceability, deflection, shear, buckling, slenderness, eccentricity, reinforcement detailing, seismic checks or material verification. A qualified engineer must complete all applicable checks under the governing project code before using results for construction.
 
 ## Unit handling
 
@@ -66,6 +78,41 @@ References:
 - RICS, *NRM 2: Detailed measurement for building works*, 2nd edition (October 2021): https://www.rics.org/content/dam/ricsglobal/documents/standards/october_2021_nrm_2.pdf
 - RICS NRM 2 concrete work-section extract: https://edshare.gcu.ac.uk/3911/2/pdf_download/NRM_2_Sec11.pdf
 - Engineering Nepal, *Land Measurement in Nepal: Ropani, Aana, Bigha, Kattha to m²*: https://engineeringnepal.com.np/2019/01/land-measurement-system-in-nepal.html
+
+## Structural design standards and workflow
+
+The structural-design foundation is kept separate from the quantity engine.
+The current standards registry identifies **NBC 110:1994** (Nepal amendments
+to IS 456:1978) for plain and reinforced concrete and **NBC 105:2025** for
+seismic design. NBC 105:2025 is the second revision and supersedes the 2020
+seismic edition. The code edition is recorded explicitly; later IS 456 editions
+must not be silently substituted for NBC 110.
+
+The first implemented design-domain operation is a preview of NBC 105:2025
+load combinations in clauses 3.6.1–3.6.3. It combines action effects supplied
+by the user; it does not calculate loads or perform structural analysis. The
+beam, slab and column workflow definitions are registered in
+`services/structural_design.py` so each member type can be implemented as an
+independent, testable pipeline.
+
+Planned member pipelines:
+
+- **Beam:** section/materials → actions/combinations → flexure → shear →
+  serviceability → anchorage/detailing → seismic beam checks.
+- **Slab:** panel/support classification → actions/combinations → one-way or
+  two-way flexure → shear/punching where applicable → deflection/crack control
+  → reinforcement detailing.
+- **Column:** axial/biaxial actions → slenderness → combinations → P-M
+  interaction → shear → longitudinal steel → ties/confinement → joint and
+  strong-column/weak-beam checks.
+
+The preview endpoint is `POST /api/v1/structural-design/load-combinations/preview`;
+`GET /api/v1/structural-design/standards` returns the active code editions and
+workflow status. These endpoints are not a completed RCC member design tool.
+No member is marked code-compliant until all applicable NBC 110 and NBC
+105:2025 clauses, material standards, analysis inputs, serviceability checks,
+seismic detailing and validation cases are implemented and independently
+reviewed by a qualified structural engineer.
 
 ## API examples
 

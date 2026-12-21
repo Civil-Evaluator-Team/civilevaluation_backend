@@ -26,7 +26,7 @@ def upgrade():
         sa.Column("status", sa.String(length=30), server_default="active", nullable=False),
         sa.Column("created_by", sa.Integer(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=True),
         sa.UniqueConstraint("organization_id", "property_code", name="uq_property_org_code"),
     )
     op.create_index("ix_properties_id", "properties", ["id"])
@@ -67,7 +67,7 @@ def upgrade():
         sa.Column("condition", sa.String(length=40), nullable=True),
         sa.Column("notes", sa.Text(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=True),
     )
     op.create_index("ix_buildings_id", "buildings", ["id"])
     op.create_index("ix_buildings_organization_id", "buildings", ["organization_id"])

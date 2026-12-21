@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { updateProfile } from 'firebase/auth'
-import type { User } from 'firebase/auth'
+import type { User } from '../lib/api'
 import { updateOrganizationSettings, updateUserProfile, type Organization } from '../lib/api'
+import { Button, Card, FormField } from './ui'
 
 type Props = {
   user: User
@@ -23,8 +23,6 @@ export default function SettingsPanel({ user, organization, onOrganizationUpdate
     const fullName = String(form.get('full_name') || '').trim()
     const phone = String(form.get('phone') || '').trim()
     try {
-      await updateProfile(user, { displayName: fullName })
-      await user.getIdToken(true)
       await updateUserProfile(user, { full_name: fullName, phone })
       setNotice('Your user profile has been updated.')
     } catch (reason) {
@@ -62,7 +60,7 @@ export default function SettingsPanel({ user, organization, onOrganizationUpdate
   const canEditOrganization = organization.role === 'owner' || organization.role === 'admin'
 
   return (
-    <section className="projects-panel settings-panel" id="settings">
+    <Card className="projects-panel settings-panel" id="settings">
       <div className="section-heading project-heading">
         <div>
           <p className="eyebrow">PROFILE & WORKSPACE CONFIGURATION</p>
@@ -75,23 +73,23 @@ export default function SettingsPanel({ user, organization, onOrganizationUpdate
       <div className="finance-forms">
         <form className="project-form" onSubmit={saveProfile}>
           <h3>User profile</h3>
-          <label>Full name<input name="full_name" defaultValue={user.displayName || ''} required minLength={2} maxLength={150}/></label>
-          <label>Email address<input value={user.email || ''} readOnly disabled/></label>
-          <label>Phone number<input name="phone" defaultValue={user.phoneNumber || ''} placeholder="+977…"/></label>
-          <button className="primary-button compact" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
+          <FormField label="Full name" required><input name="full_name" defaultValue={user.full_name || user.displayName || ''} required minLength={2} maxLength={150}/></FormField>
+          <FormField label="Email address"><input value={user.email || ''} readOnly disabled/></FormField>
+          <FormField label="Phone number"><input name="phone" defaultValue={user.phone || ''} placeholder="+977…"/></FormField>
+          <Button className="compact" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</Button>
         </form>
         <form className="project-form" onSubmit={saveOrganization}>
           <h3>Organization settings</h3>
-          <label>Organization name<input name="name" defaultValue={organization.name} required minLength={2} disabled={!canEditOrganization}/></label>
-          <label>Legal name<input name="legal_name" defaultValue={organization.legal_name || ''} disabled={!canEditOrganization}/></label>
-          <label>Registration number<input name="registration_number" defaultValue={organization.registration_number || ''} disabled={!canEditOrganization}/></label>
-          <label>Organization email<input name="email" type="email" defaultValue={organization.email || ''} disabled={!canEditOrganization}/></label>
-          <label>Work phone<input name="phone" defaultValue={organization.phone || ''} disabled={!canEditOrganization}/></label>
-          <label>Office address<textarea name="address" rows={2} defaultValue={organization.address || ''} disabled={!canEditOrganization}/></label>
-          {canEditOrganization && <button className="primary-button compact" disabled={busy}>{busy ? 'Saving…' : 'Save organization'}</button>}
+          <FormField label="Organization name" required><input name="name" defaultValue={organization.name} required minLength={2} disabled={!canEditOrganization}/></FormField>
+          <FormField label="Legal name"><input name="legal_name" defaultValue={organization.legal_name || ''} disabled={!canEditOrganization}/></FormField>
+          <FormField label="Registration number"><input name="registration_number" defaultValue={organization.registration_number || ''} disabled={!canEditOrganization}/></FormField>
+          <FormField label="Organization email"><input name="email" type="email" defaultValue={organization.email || ''} disabled={!canEditOrganization}/></FormField>
+          <FormField label="Work phone"><input name="phone" defaultValue={organization.phone || ''} disabled={!canEditOrganization}/></FormField>
+          <FormField label="Office address"><textarea name="address" rows={2} defaultValue={organization.address || ''} disabled={!canEditOrganization}/></FormField>
+          {canEditOrganization && <Button className="compact" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save organization'}</Button>}
           {!canEditOrganization && <p className="dimension-caption">Only organization owners and admins can change organization settings.</p>}
         </form>
       </div>
-    </section>
+    </Card>
   )
 }

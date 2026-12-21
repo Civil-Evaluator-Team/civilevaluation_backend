@@ -1,6 +1,6 @@
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, localcontext
 
-FORMULA_VERSION = "2.1"
+FORMULA_VERSION = "2.2"
 PI = Decimal("3.1415926535897932384626433832795028841971")
 SIX_PLACES = Decimal("0.000001")
 
@@ -24,6 +24,10 @@ FORMULA_DESCRIPTIONS = {
     "brick_count": "Ceiling[(net wall area ÷ brick module face area) × (1 + waste%)]",
     "steel_bar_weight": "(bar diameter in mm squared ÷ 162) × bar length in metres × quantity",
     "paint_litres": "Area in m² ÷ coverage (m²/L) × coats × (1 + waste%)",
+    "beam_udl_moment": "w × L² ÷ 8 (simply supported beam, full-span uniformly distributed load)",
+    "column_axial_stress": "P ÷ A (concentric axial load; N/mm² = MPa)",
+    "beam_udl_shear": "w × L ÷ 2 (simply supported beam, full-span uniformly distributed load)",
+    "column_reinforcement_ratio": "Aₛ ÷ A_g × 100",
 }
 
 ALLOWED_DIMENSION_KEYS = {
@@ -46,6 +50,10 @@ ALLOWED_DIMENSION_KEYS = {
     "brick_count": {"length", "height", "brick_length", "brick_height", "mortar_joint", "opening_area", "waste_percent"},
     "steel_bar_weight": {"diameter_mm", "length_m", "quantity"},
     "paint_litres": {"area", "coverage_m2_per_litre", "coats", "waste_percent"},
+    "beam_udl_moment": {"span_m", "udl_kn_per_m"},
+    "column_axial_stress": {"axial_load_kn", "area_mm2"},
+    "beam_udl_shear": {"span_m", "udl_kn_per_m"},
+    "column_reinforcement_ratio": {"steel_area_mm2", "gross_area_mm2"},
 }
 
 
@@ -62,6 +70,10 @@ def calculation_assumptions(calculation_type: str) -> list[str]:
         "average_end_area_volume": ["Cross-sectional areas use dimension_unit squared; length uses dimension_unit. Suitable for average-end-area earthwork estimates."],
         "prismoidal_volume": ["Cross-sectional areas use dimension_unit squared; length uses dimension_unit. Requires start, mid-section and end areas; use only when the mid-section is representative."],
         "paint_litres": ["Coverage is supplied in m² per litre; coats default to one and waste defaults to zero."],
+        "beam_udl_moment": ["Assumes a prismatic simply supported beam, constant full-span UDL, linear-elastic behaviour and ideal pin/roller supports.", "Returns the maximum positive sagging moment only; does not check shear, deflection, stability, reinforcement, load combinations or code requirements."],
+        "column_axial_stress": ["Assumes concentric axial compression uniformly distributed over the supplied gross area.", "Does not check slenderness, eccentricity, buckling, confinement, reinforcement, material strengths or design-code requirements."],
+        "beam_udl_shear": ["Assumes a prismatic simply supported beam, constant full-span UDL and ideal pin/roller supports.", "Returns support reaction / maximum absolute shear only; does not check shear capacity, stirrups, deflection, stability or code requirements."],
+        "column_reinforcement_ratio": ["Calculates the supplied longitudinal steel area as a percentage of gross concrete section area.", "Does not verify minimum/maximum reinforcement limits, bar arrangement, spacing, cover, confinement, lap or seismic detailing; check the governing design code."],
         "wall_area": ["Opening area is deducted once per face; faces defaults to one."],
         "plaster_area": ["Opening area is deducted once per face; faces defaults to one."],
         "brickwork_volume": ["Opening area is deducted from the wall face before multiplying by thickness."],
@@ -184,6 +196,14 @@ def result_unit_for(calculation_type: str, dimension_unit: str = "m") -> str:
         return "pcs"
     if calculation_type == "paint_litres":
         return "litre"
+    if calculation_type == "beam_udl_moment":
+        return "kN·m"
+    if calculation_type == "column_axial_stress":
+        return "MPa"
+    if calculation_type == "beam_udl_shear":
+        return "kN"
+    if calculation_type == "column_reinforcement_ratio":
+        return "%"
     return unit
 
 
@@ -194,7 +214,8 @@ def calculate_measurement(
 ) -> Decimal:
     """Calculate geometry and common construction take-off quantities.
 
-    All linear dimensions must use dimension_unit. Area inputs such as opening_area
+    All like-dimension geometry inputs must use dimension_unit. Structural-analysis
+    tools declare their units explicitly in their input keys and assumptions. Area inputs such as opening_area
     must use the corresponding squared unit. No automatic waste, laps, bulking,
     shrinkage, or BOQ deduction rules are applied unless an explicit input exists.
     """
@@ -329,6 +350,22 @@ def calculate_measurement(
             area_unit = result_unit_for("wall_area", unit)
             area_m2 = convert_unit(area, area_unit, "m2", "area")
             result = (area_m2 / coverage) * coats * (Decimal("1") + waste / Decimal("100"))
+        elif calculation_type == "beam_udl_moment":
+            span, udl = required("span_m", "udl_kn_per_m")
+            # The UI explicitly requires metres and kN/m, independent of dimension_unit.
+            result = udl * span * span / Decimal("8")
+        elif calculation_type == "column_axial_stress":
+            axial_load, gross_area = required("axial_load_kn", "area_mm2")
+            # kN × 1000 / mm² = N/mm² = MPa.
+            result = axial_load * Decimal("1000") / gross_area
+        elif calculation_type == "beam_udl_shear":
+            span, udl = required("span_m", "udl_kn_per_m")
+            result = udl * span / Decimal("2")
+        elif calculation_type == "column_reinforcement_ratio":
+            steel_area, gross_area = required("steel_area_mm2", "gross_area_mm2")
+            if steel_area >= gross_area:
+                raise ValueError("Longitudinal steel area must be smaller than gross section area")
+            result = steel_area / gross_area * Decimal("100")
         else:
             raise ValueError("Unsupported calculation type")
 

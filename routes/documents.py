@@ -1,10 +1,9 @@
 import hashlib
-import os
-from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from database.database import get_db
@@ -15,8 +14,8 @@ from models.property import Property
 from models.user import User
 from routes.auth import get_current_user
 from routes.properties import WRITE_ROLES
-from schemas.document import DocumentDownloadResponse, DocumentResponse
-from services.firebase_service import get_firebase_storage_bucket
+from schemas.document import DocumentResponse
+from services.local_storage import save_file, read_file
 
 router = APIRouter()
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -81,10 +80,8 @@ async def upload_document(
     safe_name = "".join(character if character.isalnum() or character in ".- _" else "_" for character in original_name).strip() or "upload"
     storage_key = f"organizations/{organization_id}/documents/{uuid4().hex}_{safe_name}"
     checksum = hashlib.sha256(content).hexdigest()
-    bucket = get_firebase_storage_bucket()
-    blob = bucket.blob(storage_key)
     try:
-        blob.upload_from_string(content, content_type=file.content_type)
+        save_file(storage_key, content)
         document = Document(
             organization_id=organization_id,
             project_id=project_id,
@@ -104,10 +101,10 @@ async def upload_document(
     except Exception:
         db.rollback()
         try:
-            blob.delete()
+            read_file(storage_key).unlink(missing_ok=True)
         except Exception:
             pass
-        raise HTTPException(status_code=502, detail="Document could not be stored")
+        raise HTTPException(status_code=500, detail="Document could not be stored locally")
 
 
 @router.get("/organizations/{organization_id}/documents", response_model=list[DocumentResponse])
@@ -121,13 +118,14 @@ def list_documents(organization_id: int, project_id: int | None = None, property
     return query.order_by(Document.created_at.desc()).all()
 
 
-@router.get("/documents/{document_id}/download-url", response_model=DocumentDownloadResponse)
+@router.get("/documents/{document_id}/download-url")
 def create_document_download_url(document_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     document = db.query(Document).filter_by(id=document_id).first()
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
     _require_member(db, document.organization_id, current_user.id)
-    bucket = get_firebase_storage_bucket()
-    blob = bucket.blob(document.storage_key)
-    url = blob.generate_signed_url(version="v4", expiration=timedelta(minutes=5), method="GET")
-    return DocumentDownloadResponse(download_url=url, expires_in_seconds=300)
+    try:
+        path = read_file(document.storage_key)
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(status_code=404, detail="Local document file not found")
+    return FileResponse(path, media_type=document.mime_type, filename=document.original_name)

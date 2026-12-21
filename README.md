@@ -15,8 +15,9 @@ Currently under development.
 - SQLAlchemy
 - Alembic
 - Pydantic
-- PostgreSQL
-- Firebase Authentication
+- SQLite (Python built-in database engine)
+- Local email/password authentication (FastAPI)
+- SQLite-backed local data storage and local filesystem uploads
 - React + TypeScript + Vite web frontend
 
 ## Project Structure
@@ -76,15 +77,11 @@ pip install -r requirements.txt
 
 ### 4. Configure local environment
 
-Copy `.env.example` to `.env` and set `DATABASE_URL`. Configure Firebase Admin credentials using `FIREBASE_SERVICE_ACCOUNT_PATH` pointing to a service-account JSON file stored outside source control. Never put this private file in the frontend folder or commit it.
+Copy `.env.example` to `.env`. The backend automatically creates and uses `database/civil_evaluator.db`; no PostgreSQL server, database password, or `DATABASE_URL` is required. Set `LOCAL_AUTH_SECRET` in `.env` to a long random value. User accounts and application records are stored in the local SQLite database; uploaded documents and generated PDFs are stored under `local_storage/`.
 
-### 5. Apply database migrations
+### 5. Initialize the database
 
-```powershell
-.venv\Scripts\alembic.exe upgrade head
-```
-
-Review the migration before applying it to any database containing important data. Back up the database first.
+The FastAPI backend creates any missing SQLite tables automatically at startup from the SQLAlchemy models. The local database file is `database/civil_evaluator.db`.
 
 ### 6. Run the backend
 
@@ -100,7 +97,7 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Set the Firebase Web App values in `frontend/.env` and set `VITE_API_BASE_URL` to the backend API URL. In Firebase Console, enable Authentication → Email/Password and register a Web App to obtain its client configuration. The API key and app identifiers belong in the frontend env file; the Firebase Admin service-account JSON belongs only on the backend.
+Set `VITE_API_BASE_URL` to the backend API URL in `frontend/.env` if it differs from the default. No Firebase project or external authentication configuration is needed for local testing.
 
 Start the web app:
 
@@ -118,7 +115,9 @@ http://127.0.0.1:8000/docs
 
 ## Current API routes
 
-- `GET /api/v1/auth/me` — verify Firebase bearer token and synchronize the signed-in user profile.
+- `POST /api/v1/auth/signup` — create a local account and its first organization in one step.
+- `POST /api/v1/auth/login` — authenticate a local email/password account and issue a signed session token.
+- `GET /api/v1/auth/me` — return the current local user profile.
 - `PATCH /api/v1/auth/me` — update the signed-in user's Civil Evaluator profile.
 - `POST /api/v1/organizations` — create an organization; the creator becomes its owner.
 - `GET /api/v1/organizations` — list organizations for the signed-in user.
@@ -146,7 +145,7 @@ http://127.0.0.1:8000/docs
 - `GET /api/v1/organizations/{organization_id}/inspections` — list inspections.
 - `POST /api/v1/inspections/{inspection_id}/observations` — record a defect or condition observation.
 - `GET /api/v1/inspections/{inspection_id}/observations` — list inspection observations.
-- `POST /api/v1/organizations/{organization_id}/documents` — upload a private PDF/image document to Firebase Storage.
+- `POST /api/v1/organizations/{organization_id}/documents` — upload a private PDF/image document to local filesystem storage.
 - `GET /api/v1/organizations/{organization_id}/documents` — list organization documents.
 - `GET /api/v1/documents/{document_id}/download-url` — create a short-lived download URL.
 - `POST /api/v1/organizations/{organization_id}/properties/{property_id}/valuations` — calculate and save a configured valuation.
@@ -161,7 +160,7 @@ http://127.0.0.1:8000/docs
 
 Run backend tests with `python -m pytest -q`. Run the frontend production type-check/build with `cd frontend && npm run build`.
 
-The former manual password registration API has been removed. Firebase is the credential provider; PostgreSQL stores application profiles and organization data.
+Firebase Authentication and Firebase Storage are not used in the local testing setup. Passwords are stored as scrypt hashes, signed local session tokens protect API requests, SQLite stores structured application data, and `local_storage/` stores uploaded files and generated PDFs. This setup is intended for local testing, not public production deployment.
 
 ## Contributors
 

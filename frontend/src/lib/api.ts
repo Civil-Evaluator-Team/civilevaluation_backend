@@ -1,6 +1,8 @@
-import type { User } from 'firebase/auth'
+export type User = { id: number; full_name: string; email: string; access_token: string; displayName: string; phone?: string | null }
+export type LocalAuthResult = { access_token: string; token_type: string; user: Omit<User, 'access_token' | 'displayName'>; organization: Organization }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1'
+// Use the same-origin Vite proxy in development. The proxy forwards /api to FastAPI.
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
 
 export type Organization = {
   id: number
@@ -163,30 +165,14 @@ export type Project = {
 }
 
 async function authorizedFetch(user: User, path: string, options: RequestInit = {}): Promise<Response> {
-  let token = await user.getIdToken()
-  const send = () => fetch(`${API_BASE}${path}`, {
+  return fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...options.headers,
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${user.access_token}`,
     },
   })
-
-  let response = await send()
-  // Firebase ID tokens are short-lived. The SDK normally refreshes them
-  // automatically, but a backend 401 can race with refresh/revocation state.
-  // Force one refresh and retry once for any 401; never loop indefinitely.
-  if (response.status === 401) {
-    try {
-      token = await user.getIdToken(true)
-      response = await send()
-    } catch {
-      // Preserve the original backend response so the caller can show a
-      // useful authentication error instead of masking it with refresh noise.
-    }
-  }
-  return response
 }
 
 async function request<T>(user: User, path: string, options: RequestInit = {}): Promise<T> {
@@ -196,7 +182,19 @@ async function request<T>(user: User, path: string, options: RequestInit = {}): 
   return body as T
 }
 
-export const syncProfile = (user: User) => request(user, '/auth/me')
+export async function signupLocal(data: { full_name: string; email: string; password: string; organization_name: string }): Promise<LocalAuthResult> {
+  const response = await fetch(`${API_BASE}/auth/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.detail || `Signup failed (${response.status})`)
+  return body as LocalAuthResult
+}
+export async function loginLocal(data: { email: string; password: string }): Promise<LocalAuthResult> {
+  const response = await fetch(`${API_BASE}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.detail || `Login failed (${response.status})`)
+  return body as LocalAuthResult
+}
+export const getCurrentUser = (user: User) => request<Omit<User, 'access_token' | 'displayName'>>(user, '/auth/me')
 export const getOrganizations = (user: User) => request<Organization[]>(user, '/organizations')
 export const createOrganization = (user: User, data: {
   name: string; legal_name?: string; registration_number?: string; email?: string; phone?: string; address?: string
@@ -284,8 +282,9 @@ export async function uploadDocument(user: User, organizationId: number, file: F
 }
 
 export async function getDocumentDownloadUrl(user: User, documentId: number): Promise<string> {
-  const result = await request<{ download_url: string; expires_in_seconds: number }>(user, `/documents/${documentId}/download-url`)
-  return result.download_url
+  const response = await authorizedFetch(user, `/documents/${documentId}/download-url`)
+  if (!response.ok) throw new Error('Could not download local document')
+  return URL.createObjectURL(await response.blob())
 }
 
 export type ReportRecord = {
@@ -325,6 +324,7 @@ export const issueReport = (user: User, reportId: number) =>
   request<ReportRecord>(user, `/reports/${reportId}/issue`, { method: 'POST' })
 
 export async function getReportDownloadUrl(user: User, reportId: number): Promise<string> {
-  const result = await request<{ download_url: string; expires_in_seconds: number }>(user, `/reports/${reportId}/download-url`)
-  return result.download_url
+  const response = await authorizedFetch(user, `/reports/${reportId}/download-url`)
+  if (!response.ok) throw new Error('Could not download local report')
+  return URL.createObjectURL(await response.blob())
 }
