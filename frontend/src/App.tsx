@@ -9,6 +9,7 @@ import RateAnalysisWorkspace from './components/RateAnalysisWorkspace'
 const SiteMapWorkspace = lazy(() => import('./components/SiteMapWorkspace'))
 import SplitText from './components/SplitText.jsx'
 import SpotlightCard from './components/SpotlightCard.jsx'
+import GhostFibers from './components/GhostFibers'
 
 type AuthMode = 'login' | 'register'
 
@@ -41,6 +42,7 @@ function App() {
   const [currentTime, setCurrentTime] = useState(() => new Date())
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState<AuthMode>('login')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -433,25 +435,20 @@ function App() {
 
   if (loading || (user && !profileReady)) return <div className="loading-screen"><div className="brand-mark">CE</div><span>Preparing your workspace…</span></div>
 
-  if (!user) return <main className="auth-shell">
-    <section className="auth-visual">
-      <div className="visual-top"><div className="brand-lockup"><span className="brand-mark">CE</span><span>Civil Evaluator</span></div><span className="visual-pill">PROPERTY INTELLIGENCE</span></div>
-      <div className="visual-copy"><p className="eyebrow">ENGINEERING · PROPERTY · INSIGHT</p><h1>Every property.<br/><em>Clearly evaluated.</em></h1><p>A connected workspace for engineering teams to manage properties, inspections, measurements and valuation reports.</p></div>
-      <div className="blueprint-card"><div className="blueprint-grid"></div><div className="blueprint-label">STRUCTURAL OVERVIEW <span>CE / 001</span></div><div className="building-drawing"><div className="tower tower-one"><i/><i/><i/><i/></div><div className="tower tower-two"><i/><i/><i/><i/><i/><i/></div><div className="ground-line"/></div><div className="blueprint-footer"><span>BUILT FOR PROFESSIONAL EVALUATION</span><span>01 — 08</span></div></div>
-      <div className="visual-foot"><span>© 2026 CIVIL EVALUATOR</span><span>PRECISION IN EVERY DETAIL</span></div>
-    </section>
-    <section className="auth-panel"><div className="auth-card"><div className="mobile-brand"><span className="brand-mark">CE</span> Civil Evaluator</div><p className="eyebrow">YOUR ORGANIZATION WORKSPACE</p><h2>{mode === 'register' ? 'Create your account' : 'Welcome back'}</h2><p className="auth-subtitle">{mode === 'register' ? 'Create your local account and organization workspace.' : 'Sign in to continue to your evaluation workspace.'}</p>
+  if (!user) return <main className="auth-shell auth-shell-centered">
+    <section className="auth-hero" aria-label="Civil Evaluator introduction"><div className="auth-hero-kicker"><span className="auth-hero-pulse"/> BUILT FOR BETTER EVALUATIONS</div><h1 className="auth-hero-title">Civil <span>Evaluator</span><i>.</i></h1><p className="auth-hero-copy">Plan with clarity. Evaluate with confidence.<br/>Bring every building decision into focus.</p><div className="auth-hero-rule"><span/><span/><span/></div><div className="auth-hero-caption">ENGINEERING INSIGHT · BUILT ON TRUST</div></section>
+    <section className="auth-panel"><div className="auth-card"><div className="auth-brand"><img className="auth-brand-logo" src="/images/civil-evaluator-slogan.webp" alt="Your Building is in Your Own Hands" /><p className="auth-brand-tagline">YOUR REPORT. OUR RESPONSIBILTY.</p></div><h2>{mode === 'register' ? 'Create your account' : 'Welcome back'}</h2><p className="auth-subtitle">{mode === 'register' ? 'Create your local account and organization workspace.' : 'Sign in to continue to your evaluation workspace.'}</p>
       {error && <div className="alert error">{error}</div>}{notice && <div className="alert success">{notice}</div>}
       <form onSubmit={handleAuth} className="auth-form">
         {mode === 'register' && <label>Full name<input name="name" placeholder="Your full name" required minLength={2}/></label>}
          <label>Email address<input name="email" type="email" placeholder="name@company.com" autoComplete="email" required/></label>
-         <label>Password<input name="password" type="password" placeholder="At least 8 characters" minLength={8} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required/></label>
+          <label>Password<span className="password-field"><input name="password" type={showPassword ? 'text' : 'password'} placeholder="At least 8 characters" minLength={8} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required/><button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{showPassword ? <><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5.2 0 8.8 4.5 9.5 6.1a2 2 0 0 1 0 1.8 13.8 13.8 0 0 1-3 3.7"/><path d="M6.2 6.2a14 14 0 0 0-3.7 4.9 2 2 0 0 0 0 1.8C3.2 14.5 6.8 19 12 19a10.5 10.5 0 0 0 4-.8"/></> : <><path d="M2.5 12s3.4-7 9.5-7 9.5 7 9.5 7-3.4 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></>}</svg></button></span></label>
          {mode === 'register' && <label>Organization name<input name="organization_name" placeholder="Your company or organization" required minLength={2}/></label>}
          <button className="primary-button" disabled={busy}>{busy ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'} <span>→</span></button>
       </form>
       <div className="auth-switch">{mode === 'register' ? 'Already have an account?' : 'New to Civil Evaluator?'} <button className="text-button" onClick={() => {setMode(mode === 'register' ? 'login' : 'register');setError('');setNotice('')}}>{mode === 'register' ? 'Sign in' : 'Create an account'}</button></div>
        <p className="security-note"><span>◈</span> Local testing account · Data stored on this device</p>
-    </div><footer className="panel-footer">Terms of service <span>·</span> Privacy policy <span>·</span> Support</footer></section>
+      </div><footer className="panel-footer">Terms of service <span>·</span> Privacy policy <span>·</span> Support</footer><div className="auth-voxel-slot" aria-label="Decorative animated Ghost Fibers background"><GhostFibers glowColor="#f02d55" lineColor="#a9113d" secondaryColor="#a7efc0" layers={4} twist={1.35} threads={155} fiberStyle="lines" depthOfField={0.38} glow={1.9} brightness={2.05} thickness={1.65} density={1.4} sparkle={1.05} hoverEffect="focus" intro={true} mouseInteraction={true} lightMode /></div></section>
   </main>
 
   if (!organizations.length || showCreateOrg) return <main className="setup-shell"><header className="topbar"><div className="brand-lockup"><span className="brand-mark">CE</span><span>Civil Evaluator</span></div><button className="text-button" onClick={logout}>Sign out</button></header><section className="setup-card"><div className="setup-icon">▦</div><p className="eyebrow">ORGANIZATION SETUP</p><h1>{organizations.length ? 'Add another organization' : 'Set up your organization'}</h1><p className="auth-subtitle">Your organization is the secure home for your team, projects and property evaluations. You will become its owner.</p>{error && <div className="alert error">{error}</div>}<form className="auth-form org-form" onSubmit={handleCreateOrganization}><label>Organization name<input name="name" placeholder="e.g. Apex Engineering Consultants" required minLength={2}/></label><label>Legal name <span className="optional">Optional</span><input name="legal_name" placeholder="Registered company name"/></label><div className="form-row"><label>Registration number<input name="registration_number" placeholder="Company registration ID"/></label><label>Work phone<input name="phone" placeholder="+977…"/></label></div><label>Organization email<input name="email" type="email" placeholder="office@company.com"/></label><label>Office address<input name="address" placeholder="City, district, country"/></label><button className="primary-button" disabled={busy}>{busy ? 'Creating…' : 'Create organization'} <span>→</span></button></form>{organizations.length > 0 && <button className="text-button back-button" onClick={() => setShowCreateOrg(false)}>Back to workspace</button>}</section></main>
