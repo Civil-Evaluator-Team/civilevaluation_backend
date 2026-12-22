@@ -577,12 +577,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .auth-brand-tagline{margin:12px 0 0;text-align:center;color:#2f8054;font-size:15px;font-weight:800;letter-spacing:1.45px;line-height:1.35;text-transform:uppercase}
 
-/* Auth accent: crimson tagline and sign-in action. */
-.auth-brand-tagline{color:#B5123B}
-.auth-card .primary-button{background:linear-gradient(135deg,#B5123B 0%,#8F0D2D 100%);border-color:#9F1034;color:#fff;box-shadow:0 5px 14px rgba(181,18,59,.18)}
-.auth-card .primary-button:hover:not(:disabled){background:linear-gradient(135deg,#C51A46 0%,#A10F34 100%);border-color:#8F0D2D;box-shadow:0 7px 18px rgba(181,18,59,.24)}
-.auth-card .primary-button:focus-visible{outline:3px solid rgba(181,18,59,.25);outline-offset:3px}
+/* Neon-green brand accent for the tagline and sign-in controls. */
+.auth-shell-centered .auth-brand-tagline{color:#89966D;text-shadow:0 0 3px rgba(137,150,109,.32),0 0 9px rgba(137,150,109,.22);filter:brightness(1.04)}
+.auth-shell-centered .auth-card .primary-button{background:linear-gradient(115deg,#047A3D 0%,#00C965 28%,#8CFFB9 49%,#19E879 62%,#00A950 100%);background-size:220% 100%;border:1px solid rgba(151,255,194,.8);color:#032313;text-shadow:0 1px rgba(255,255,255,.25);box-shadow:0 0 8px rgba(57,255,136,.52),0 0 20px rgba(24,255,129,.34),inset 0 1px 0 rgba(255,255,255,.55);transition:background-position .35s ease,box-shadow .25s ease,filter .25s ease}
+.auth-shell-centered .auth-card .primary-button:hover:not(:disabled){background-position:100% 0;filter:brightness(1.13);border-color:#B5FFD2;box-shadow:0 0 12px rgba(57,255,136,.72),0 0 30px rgba(24,255,129,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+.auth-shell-centered .auth-card .primary-button:focus-visible{outline:3px solid rgba(57,255,136,.35);outline-offset:3px}
+.auth-shell-centered .auth-card .text-button{color:#5BFFA0;font-weight:800;text-shadow:0 0 5px rgba(57,255,136,.75),0 0 13px rgba(24,255,129,.48)}
+.auth-shell-centered .auth-card .text-button:hover{color:#B5FFD2;text-decoration:underline;text-shadow:0 0 7px rgba(57,255,136,.95),0 0 18px rgba(24,255,129,.7)}
 
-/* Keep the Sign in text link crimson as well as the main auth button. */
-.auth-card .auth-switch .text-button{color:#B5123B;font-weight:800}
-.auth-card .auth-switch .text-button:hover{color:#8F0D2D;text-decoration:underline}
+/* Let the logo blend naturally into the auth card instead of showing a black tile. */
+.auth-shell-centered .auth-brand-logo{display:block;width:calc(100% + 48px);max-width:none;height:176px;aspect-ratio:16/9;object-fit:contain;object-position:center;margin:0 -24px;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+@media(max-width:600px){.auth-shell-centered .auth-brand-logo{width:calc(100% + 24px);height:145px;margin-inline:-12px}}
