@@ -10,3 +10,16 @@ env/
 .DS_Store
 Thumbs.db
 *.log
+*.db
+*.sqlite3
+node_modules/
+dist/
+playwright-report/
+test-results/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+secrets/
+local_storage/
+database/civil_evaluator_live_e2e_storage/
+*.service-account.json
