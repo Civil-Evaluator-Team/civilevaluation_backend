@@ -1,11 +1,12 @@
-
 fastapi
 uvicorn[standard]
 sqlalchemy
 alembic
 pydantic-settings
+pydantic[email]
 python-dotenv
-passlib[bcrypt]
-python-jose[cryptography]
 pytest
 httpx
+python-multipart
+reportlab
+psycopg[binary]

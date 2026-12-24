@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: civil-evaluator
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && npm ci --prefix frontend && npm run build --prefix frontend
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOCAL_AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: civil-evaluator-db
+          property: connectionString
+      - key: LOCAL_STORAGE_DIR
+        value: /opt/render/project/src/local_storage
+
+databases:
+  - name: civil-evaluator-db
+    plan: free
+    databaseName: civil_evaluator
+    user: civil_app

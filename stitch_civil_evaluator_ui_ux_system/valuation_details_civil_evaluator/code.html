@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Valuation Details — Civil Evaluator</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#102B46',
+        'engineering-blue': '#285B80',
+        'light-background': '#F4F7FA',
+        'white-surface': '#FFFFFF',
+        'muted-amber': '#D69A43',
+        'success-green': '#28734A',
+        'primary': '#102B46',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#001D36',
+        'secondary': '#285B80',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E7F2FF',
+        'on-secondary-container': '#001E31',
+        'surface': '#F4F7FA',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#EEF1F8',
+        'surface-container': '#E0E2EA',
+        'on-surface': '#181C21',
+        'on-surface-variant': '#43474D',
+        'outline': '#74777E',
+        'outline-variant': '#C3C6CE',
+        'success': '#28734A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E3F5EB',
+        'on-success-container': '#00391E',
+        'warning': '#D69A43',
+        'on-warning': '#291800',
+        'warning-container': '#FFEEDD',
+        'on-warning-container': '#452B00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+        'page-margin-mobile': '16px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div id="mobile-drawer-backdrop" hidden class="fixed inset-0 bg-primary/40 z-40 lg:hidden" onclick="toggleMobileDrawer(false)"></div>
+
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-[260px] min-h-[1024px] bg-primary text-on-primary flex flex-col border-r border-secondary/30 -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-16 px-gutter-md flex items-center justify-between border-b border-secondary/40 shrink-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-secondary text-on-secondary shrink-0"><span class="material-symbols-outlined text-[20px]">architecture</span></span>
+          <div class="flex flex-col"><span class="font-headline text-title-md text-on-primary leading-tight">Civil Evaluator</span><span class="font-body text-body-sm text-primary-container/80 leading-tight">Engineering Suite</span></div>
+        </a>
+        <button type="button" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-on-primary" aria-label="Close navigation menu" onclick="toggleMobileDrawer(false)"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+      <nav aria-label="Main navigation" class="flex-1 overflow-y-auto px-gutter-sm py-gutter-md space-y-gutter-lg">
+        <div>
+          <p class="px-gutter-sm mb-gutter-xs font-label text-label-sm uppercase tracking-wider text-primary-container/70">Valuation &amp; Output</p>
+          <ul class="space-y-1">
+            <li><a href="#valuation" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-2 rounded bg-secondary text-on-secondary font-label text-label-lg"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance</span><span>Valuation &amp; Finance</span></a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-30 h-16 bg-surface-container-lowest border-b border-outline-variant px-page-margin-mobile md:px-page-margin flex items-center justify-between gap-gutter-md shrink-0">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-outline-variant text-on-surface" aria-label="Open navigation menu" onclick="toggleMobileDrawer(true)"><span class="material-symbols-outlined text-[20px]">menu</span></button>
+          <a href="#valuation" class="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant text-on-surface-variant hover:bg-surface-container-low" aria-label="Back to Valuations"><span class="material-symbols-outlined text-[18px]">arrow_back</span></a>
+          <div class="flex flex-col">
+            <span class="font-mono text-mono-sm text-on-surface-variant">VAL-2026-041 • Patan Commercial Complex</span>
+            <h1 class="font-headline text-headline-sm md:text-headline-md text-on-surface leading-tight">Valuation Breakdown</h1>
+          </div>
+        </div>
+        <a href="#cost-sales" class="px-gutter-md py-gutter-sm min-h-10 inline-flex items-center rounded border border-outline-variant text-label-lg hover:bg-surface-container-low">Costs &amp; Sales</a>
+      </header>
+
+      <main class="flex-1 p-page-margin-mobile md:p-page-margin max-w-5xl w-full mx-auto space-y-gutter-lg">
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md"><p class="font-label text-label-md text-on-surface-variant">Land Value</p><p class="font-headline text-headline-md text-on-surface tabular-nums mt-1">NPR 18,450,000</p></div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md"><p class="font-label text-label-md text-on-surface-variant">Gross Building</p><p class="font-headline text-headline-md text-on-surface tabular-nums mt-1">NPR 13,200,000</p></div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md"><p class="font-label text-label-md text-on-surface-variant">Depreciation (15.0%)</p><p class="font-headline text-headline-md text-error tabular-nums mt-1">- NPR 1,980,000</p></div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md"><p class="font-label text-label-md text-on-surface-variant">Total Assessed Value</p><p class="font-headline text-headline-md text-success tabular-nums mt-1">NPR 29,670,000</p></div>
+        </section>
+
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+          <div class="p-gutter-md border-b border-outline-variant"><h2 class="font-headline text-headline-sm text-on-surface">Transparent Component Schedule</h2></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-low border-b border-outline-variant">
+                <tr>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Component</th>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Quantity / Area</th>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Unit Rate</th>
+                  <th class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Amount (NPR)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                <tr><td class="px-gutter-md py-gutter-sm">Commercial Land (PROP-2026-104)</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">9,200.00 sq. ft.</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">NPR 2,005.43 / sq. ft.</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">18,450,000</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm">RCC Building Block A (Gross)</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">18,200.00 sq. ft.</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">NPR 725.27 / sq. ft.</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">13,200,000</td></tr>
+                <tr><td class="px-gutter-md py-gutter-sm text-error">Less: Physical &amp; Age Depreciation (8 yrs)</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">15.0%</td><td class="px-gutter-md py-gutter-sm text-right font-mono tabular-nums">—</td><td class="px-gutter-md py-gutter-sm text-right font-mono text-error tabular-nums">- 1,980,000</td></tr>
+                <tr class="bg-surface-container-low font-headline"><td class="px-gutter-md py-gutter-sm">Total Fair Market Valuation</td><td class="px-gutter-md py-gutter-sm"></td><td class="px-gutter-md py-gutter-sm"></td><td class="px-gutter-md py-gutter-sm text-right font-mono text-primary tabular-nums">NPR 29,670,000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    function toggleMobileDrawer(open) {
+      const s = document.getElementById('app-sidebar'), b = document.getElementById('mobile-drawer-backdrop');
+      if (open) { s.classList.remove('-translate-x-full'); b.hidden = false; } else { s.classList.add('-translate-x-full'); b.hidden = true; }
+    }
+  </script>
+
+
+</body></html>
